@@ -1,5 +1,5 @@
 # Fiyatlar
-Alania karakter başına, Duyu ses saati başına faturalanır. Ön ödemeli bakiyeden düşer; lansmana özel olarak ilk ay ücretsizdir. Fiyatlara KDV dahil değildir.
+Alania karakter başına, Duyu ses saati başına ön ödemeli bakiyeden ücretlendirilir. Antalia-2 Mini ücretsizdir. Fiyatlara KDV dahil değildir.
 Ürün | Birim | Fiyat | Sayılan |
 Alania (alania-v2, alania-v1) | 1.000 karakter | ₺0,75 · $0.015 | input karakterleri; x-characters başlığında |
 Duyu · dosya | ses saati | ₺6 · $0.125 | Sesin süresi (duration) |
@@ -9,7 +9,7 @@ Antalia-2 Mini (antalia-mini) | – | Ücretsiz | Bakiyeden düşmez |
 Önce bakiye yüklersiniz; her istek bitince ücreti bakiyeden düşer. Aylık ücret, taahhüt ya da asgari tutar yoktur ve bakiyenin süresi dolmaz. Bakiye dolar cinsindendir.
 - Bakiye sayfasında 10 $ ile 5.000 $ arası yükleme yapın. Ödeme Stripe ile alınır; KDV gerekiyorsa üstüne eklenir ve her yükleme için fatura kesilir.
 - Otomatik yükleme. Bakiye belirlediğiniz tutarın altına düşünce kayıtlı kartınızdan yükleme yapılır; kart reddedilirse durur ve size e-posta gelir.
-- Her yeni hesaba 5 $ hoş geldin bakiyesi verilir; ilk ücretsiz ay bittikten sonra kullanılır.
+- Yeni hesaplar sıfır bakiyeyle başlar. Alania veya Duyu'yu kullanmadan önce bakiye yükleyin. Antalia-2 Mini için bakiye gerekmez.
 - Bakiye bittiğinde Alania ve Duyu istekleri 402 insufficient_balance alır; süren bir canlı akış bir sonraki cümlede kapanır. Antalia-2 Mini ücretsiz kalır.
 - Bakiye 2 $'ın altına düşünce bir kez e-posta gönderilir. Hareketler, aylık kullanım ve faturalar Bakiye sayfasındadır.
 ## Alania

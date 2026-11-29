@@ -1,11 +1,11 @@
 {
   "source": "https://speech.patientdesk.ai",
-  "fetchedAt": "2026-10-28T13:03:27.213Z",
+  "fetchedAt": "2026-11-29T15:38:50.902Z",
   "pages": {
     "tr/docs": {
       "url": "https://speech.patientdesk.ai/docs",
-      "sha256": "f44347730518b9b8029ac9bea3667107fecbf533a695b46791b6230dabfb613a",
-      "bytes": 3531
+      "sha256": "a89a5a1de528babea7c89131e65b872755a3ccbe3970b80f3f4048ff008afa9d",
+      "bytes": 3512
     },
     "tr/docs/alania": {
       "url": "https://speech.patientdesk.ai/docs/alania",
@@ -89,8 +89,8 @@
     },
     "tr/docs/pricing": {
       "url": "https://speech.patientdesk.ai/docs/pricing",
-      "sha256": "66aface945756f0fcc5c3ac69c98c80c27f47ddb6add91618db04fd9d7886dbe",
-      "bytes": 1999
+      "sha256": "8939c6bf585a1ff25a673a060e443282c552c74ce7e119a50d3b9064d62fbc26",
+      "bytes": 2018
     },
     "tr/docs/quickstart": {
       "url": "https://speech.patientdesk.ai/docs/quickstart",
@@ -114,8 +114,8 @@
     },
     "en/docs": {
       "url": "https://speech.patientdesk.ai/en/docs",
-      "sha256": "7a710be114dca6c9e606023f42dc5571c586fa01afd45d2842f6f00d6932f75e",
-      "bytes": 3335
+      "sha256": "1162e4131a1ee8a2a8457d51889517e4bf320935dc2d7f12c82e35dcdc8a9d7d",
+      "bytes": 3313
     },
     "en/docs/alania": {
       "url": "https://speech.patientdesk.ai/en/docs/alania",
@@ -199,8 +199,8 @@
     },
     "en/docs/pricing": {
       "url": "https://speech.patientdesk.ai/en/docs/pricing",
-      "sha256": "8e6e6228d0175614fcd08ab764fde384e4a37d286861a53439c1d5f3ed162a6b",
-      "bytes": 1910
+      "sha256": "f0f11e0a8ef838e66b514f18da6808589adabb41226a419b5d4d1e8ef1fbdeb8",
+      "bytes": 1918
     },
     "en/docs/quickstart": {
       "url": "https://speech.patientdesk.ai/en/docs/quickstart",
