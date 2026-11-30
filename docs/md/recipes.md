@@ -56,9 +56,9 @@ async function speak(text: string) {
 await speak("Randevunuz yarın saat 14:05 için oluşturuldu.");
 ```
 
-This uses the SDK's default `alania-v1` (24 kHz). For the API's current model,
-pass `model: "alania-v2"`, `voice: "alania2-f1"` and optionally a `style` or
-`instructions`, see [Text to speech](text-to-speech.md).
+This uses the SDK's default `alania-v2.5` with `alania2-f1` (48 kHz). Add a
+`style`, `instructions` or `speed` to change the delivery, see
+[Text to speech](text-to-speech.md).
 
 ### Low latency playback
 
@@ -87,8 +87,8 @@ async function speakStreaming(text: string) {
 await speakStreaming("Bir saniye, kaydınızı kontrol ediyorum.");
 ```
 
-`pcm` is uncompressed 16-bit mono. The rate is 48 kHz for `alania-v2` and
-`antalia-mini`, 24 kHz for `alania-v1`, and it is also in the `Content-Type`
+`pcm` is uncompressed 16-bit mono. The rate is 48 kHz for `alania-v2.5`,
+`alania-v2` and `antalia-mini`, 24 kHz for `alania-v1`, and it is also in the `Content-Type`
 header (`audio/L16` with `rate=48000`) when you use `createRaw()`.
 
 Run it:

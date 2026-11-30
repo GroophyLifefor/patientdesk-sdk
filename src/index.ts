@@ -15,7 +15,14 @@ export type {
   WebSocketConstructor,
   WebSocketLike,
 } from "./client.js";
-export { SpeechApi, CONTENT_TYPE, MAX_INPUT_CHARS, MAX_REFERENCE_BYTES } from "./tts.js";
+export {
+  SpeechApi,
+  CONTENT_TYPE,
+  MAX_DIALOGUE_CHARS,
+  MAX_DIALOGUE_TURNS,
+  MAX_INPUT_CHARS,
+  MAX_REFERENCE_BYTES,
+} from "./tts.js";
 export { AudioApi, DEFAULT_STT_MODEL, MAX_AUDIO_BYTES, toBase64 } from "./stt.js";
 export { VoicesApi } from "./voices.js";
 export { PronunciationsApi } from "./pronunciations.js";
@@ -57,7 +64,10 @@ export type {
   SavePronunciationParams,
   SaveVoiceParams,
   SaveVoiceResponse,
+  DialogueCreateParams,
+  DialogueTurn,
   SpeechCreateParams,
+  TextDeltaOptions,
   SpeechResponse,
   SpeechSocket,
   SpeechSocketEvents,

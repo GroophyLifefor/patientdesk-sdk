@@ -64,6 +64,7 @@
           <li><a href="0.2.1.html">0.2.0 to 0.2.1</a></li>
           <li><a href="0.2.2.html">0.2.1 to 0.2.2</a></li>
           <li><a href="0.2.3.html">0.2.2 to 0.2.3</a></li>
+          <li><a href="0.3.0.html">0.2.3 to 0.3.0</a></li>
           </ul>
         </div>
         <div class="nav-section">
@@ -235,8 +236,8 @@ call from a preflight script.</p>
 </tr>
 <tr>
 <td><code>models</code></td>
-<td><code>Record&lt;string, { status, sample_rate, default }&gt;</code></td>
-<td>Per-model status.</td>
+<td><code>Record&lt;string, { state, status, sample_rate, default }&gt;</code></td>
+<td>Per-model health. The API now sends <code>state</code>. Older responses sent <code>status</code>, so read <code>state ?? status</code>.</td>
 </tr>
 <tr>
 <td><code>limits_degraded</code></td>

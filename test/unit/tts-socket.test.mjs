@@ -116,6 +116,39 @@ test("speech.socket cancel keeps call order and reports canceled speeches", asyn
   assert.equal(ws.readyState, 1, "cancel does not close the connection");
 });
 
+test("speech.socket streams text_delta and text_flush in call order", async () => {
+  FakeWebSocket.instances = [];
+  const pd = sdk();
+  const socket = pd.speech.socket();
+  const ws = FakeWebSocket.instances[0];
+
+  const pending = [socket.textDelta("Merhaba, ", { voice: "alania2-f1" }), socket.textDelta("hoş geldiniz.")];
+  pending.push(socket.textFlush());
+  await Promise.all(pending);
+  ws.open();
+  ws.message({ type: "ready", model: "alania-v2.5" });
+
+  assert.deepEqual(ws.sent.map((raw) => JSON.parse(raw)), [
+    { type: "text_delta", text: "Merhaba, ", voice: "alania2-f1" },
+    { type: "text_delta", text: "hoş geldiniz." },
+    { type: "text_flush" },
+  ]);
+  await assert.rejects(() => socket.textDelta(42), TypeError);
+});
+
+test("speech.socket speak defaults to alania-v2.5 and alania2-f1", async () => {
+  FakeWebSocket.instances = [];
+  const pd = sdk();
+  const socket = pd.speech.socket();
+  const ws = FakeWebSocket.instances[0];
+  ws.open();
+  ws.message({ type: "ready" });
+  await socket.speak({ input: "Merhaba" });
+  const speak = JSON.parse(ws.sent[0]);
+  assert.equal(speak.model, "alania-v2.5");
+  assert.equal(speak.voice, "alania2-f1");
+});
+
 test("speech.socket can authenticate with a session token", () => {
   FakeWebSocket.instances = [];
   const pd = sdk();

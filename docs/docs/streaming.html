@@ -64,6 +64,7 @@
           <li><a href="0.2.1.html">0.2.0 to 0.2.1</a></li>
           <li><a href="0.2.2.html">0.2.1 to 0.2.2</a></li>
           <li><a href="0.2.3.html">0.2.2 to 0.2.3</a></li>
+          <li><a href="0.3.0.html">0.2.3 to 0.3.0</a></li>
           </ul>
         </div>
         <div class="nav-section">
@@ -105,9 +106,8 @@
 </tbody></table>
 <h2 id="http-streaming-tts">HTTP streaming (TTS)</h2>
 <pre><code class="language-ts">for await (const pcm of pd.speech.stream({
-  model: &quot;alania-v2&quot;,
   input: longText,
-  response_format: &quot;pcm&quot;, // wav | pcm | mulaw | alaw only
+  response_format: &quot;pcm&quot;, // any format, mp3 | opus | flac | aac included
 })) {
   player.write(pcm);      // 48 kHz mono PCM16 (24 kHz for alania-v1)
 }
@@ -119,7 +119,8 @@ are <code>0xFFFFFFFF</code>, and the helper strips it.</li>
 the next frame.</li>
 <li>Long text is split at sentence boundaries server-side, with 250 ms of silence
 between parts.</li>
-<li><code>mp3</code>, <code>opus</code>, <code>flac</code> and <code>aac</code> cannot stream, those requests return 400.</li>
+<li><code>mp3</code>, <code>opus</code>, <code>flac</code> and <code>aac</code> stream too, encoded as they are generated. The
+helper passes their bytes through unchanged, so feed them to a decoder.</li>
 </ul>
 <p><code>createRaw({ stream: true })</code> returns the raw <code>Response</code> if you want to handle
 the body yourself.</p>
@@ -177,6 +178,17 @@ outstanding, <code>cancel()</code> does nothing.</li>
 <li><code>close()</code> also stops the current <code>speak</code>, but the next reply then needs a new
 connection.</li>
 </ul>
+<h3 id="llm-token-streaming">LLM token streaming</h3>
+<p>Instead of whole sentences, send tokens as your LLM produces them. The server
+buffers <code>text_delta</code> text and speaks it at sentence boundaries. <code>textFlush()</code>
+speaks what is left when the turn ends.</p>
+<pre><code class="language-ts">for await (const token of llm.stream(prompt)) {
+  socket.textDelta(token, { voice: &quot;alania2-f1&quot; });
+}
+socket.textFlush();
+</code></pre>
+<p><code>textDelta()</code>, <code>textFlush()</code>, <code>speak()</code> and <code>cancel()</code> share one queue, so they
+reach the server in call order.</p>
 <h2 id="websocket-stt">WebSocket (STT)</h2>
 <p><code>wss://voice.patientdesk.ai/v1/audio/stream</code> takes raw PCM and emits a <code>final</code>
 transcript shortly after each sentence ends. Auth is <code>?key=</code> (or <code>{ token }</code>).</p>
@@ -277,6 +289,7 @@ headers. Treat the URL as a secret and do not log it.</p></article>
           <li><a href="#http-streaming-tts">HTTP streaming (TTS)</a></li>
           <li><a href="#websocket-tts">WebSocket (TTS)</a></li>
           <li><a href="#barge-in">Barge-in</a></li>
+          <li><a href="#llm-token-streaming">LLM token streaming</a></li>
           <li><a href="#websocket-stt">WebSocket (STT)</a></li>
           <li><a href="#requirements">Requirements</a></li>
           <li><a href="#known-flakiness">Known flakiness</a></li>

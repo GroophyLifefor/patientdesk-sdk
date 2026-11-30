@@ -53,6 +53,6 @@ node examples/stt-live.mjs 10
   implementation passed to the client.
 - These scripts import `patientdesk-sdk`. From a clone, run `npm run build` first
   so `dist/` exists. When installed from npm, they work as is.
-- The default model is `alania-v1` (24 kHz). Pass `--model alania-v2` for 48 kHz
-  and the newer voices. See the [Text to speech guide](../docs/md/text-to-speech.md)
+- The default model is `alania-v2.5` (48 kHz). Pass `--model alania-v1` for the
+  24 kHz Alania-1 voice. See the [Text to speech guide](../docs/md/text-to-speech.md)
   and the [Streaming guide](../docs/md/streaming.md).

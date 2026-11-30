@@ -5,7 +5,7 @@
  * (`alania-v2`, `duyu-1`). Aggregators such as LLMTR route the same models under
  * a namespaced id (`patientdesk/alania-v2`), so any string is accepted here.
  */
-export type AlaniaModel = "alania-v1" | "alania-v2" | "antalia-mini" | (string & {});
+export type AlaniaModel = "alania-v2.5" | "alania-v2" | "alania-v1" | "antalia-mini" | (string & {});
 export type DuyuModel = "duyu-1" | "whisper-1" | (string & {});
 
 /** Output container for Alania text-to-speech. */
@@ -40,6 +40,14 @@ export type AlaniaStyle =
   | "support-calm"
   | "sales-energetic"
   | "reception-smile"
+  | "apologetic"
+  | "empathetic"
+  | "slow"
+  | "fast"
+  | "whisper"
+  | "formal"
+  | "confident"
+  | "firm"
   | (string & {});
 
 /** Accepted container of the audio sent to Duyu. If omitted it is detected from the first bytes. */
@@ -69,47 +77,73 @@ export type Pronunciations = Record<string, string> | PronunciationEntry[];
 export type ReferenceAudio = Uint8Array | ArrayBuffer | Blob | string;
 
 export interface SpeechCreateParams {
-  /** Text to speak. Up to 5,000 characters; split longer text across requests. */
+  /**
+   * Text to speak, Turkish or bilingual Turkish + English. Up to 5,000
+   * characters; split longer text across requests. alania-v2.5 reads the
+   * inline tags `[sigh]`, `[laugh]`, `[pause]` and `[gasp]`.
+   */
   input: string;
-  /** Model id. Defaults to `alania-v1` (the API's own default is `alania-v2`). */
+  /** Model id. Defaults to `alania-v2.5`, the API's own default. */
   model?: AlaniaModel;
-  /** Voice id. Defaults to `alania` (the API's own default is `alania2-f1`). */
+  /** Voice id. Defaults to `alania2-f1` (`alania` on alania-v1). */
   voice?: AlaniaVoice;
-  /** Container of the returned audio. Defaults to `wav`. */
+  /**
+   * Container of the returned audio. Defaults to `wav`. Every format can be
+   * streamed, compressed ones (`mp3`, `opus`, `flac`, `aac`) included.
+   */
   response_format?: TtsFormat;
   /**
    * Output sample rate: 8000, 16000, 22050, 24000, 44100 or 48000, capped at
-   * the model's own rate (alania-v2: 48000, alania-v1: 24000). G.711 defaults
-   * to 8000.
+   * the model's own rate (alania-v2.5 and alania-v2: 48000, alania-v1: 24000).
+   * G.711 defaults to 8000.
    */
   sample_rate?: number;
   /**
-   * Delivery variation. alania-v1: 0–2.0, defaults to 0.30. alania-v2: 0.6–2.0,
-   * defaults to 1.0.
+   * Delivery variation. alania-v1: 0–2.0, defaults to 0.30. alania-v2.5 and
+   * alania-v2: 0.6–2.0, defaults to 1.0.
    */
   temperature?: number;
   /** Provider seed. Same text + seed + settings reproduce the same audio. */
   seed?: number;
   /** Produce the audio as it is generated; see `speech.stream()`. */
   stream?: boolean;
-  /** alania-v2: ready style id. Cannot be combined with `instructions` or `voice_description`. */
+  /** alania-v2.5 / v2: ready style id. Cannot be combined with `instructions` or `voice_description`. */
   style?: AlaniaStyle;
-  /** alania-v2: how to speak, ≤200 characters, no parentheses. Non-English is translated. */
+  /**
+   * alania-v2.5 / v2: how to speak, ≤200 characters, no parentheses.
+   * alania-v2.5 reads Turkish and English natively; alania-v2 translates
+   * non-English instructions.
+   */
   instructions?: string;
-  /** alania-v2: describe a brand-new voice, ≤200 characters. Cannot be combined with `instructions`. */
+  /** alania-v2.5: speaking speed 0.7–1.4, defaults to 1.0. Refused on other models. */
+  speed?: number;
+  /** alania-v2.5: style guidance strength 0–3, defaults to 1.0. Refused on other models. */
+  style_strength?: number;
+  /**
+   * alania-v2.5 / v2: describe a brand-new voice in Turkish or English, ≤200
+   * characters. Cannot be combined with `instructions`.
+   */
   voice_description?: string;
-  /** alania-v2: sample to clone (3–30 s, ≤10 MB). Requires `consent: true`. */
+  /** alania-v2.5 / v2: sample to clone (3–30 s, ≤10 MB). Requires `consent: true`. */
   reference_audio?: ReferenceAudio;
-  /** alania-v2: transcript of `reference_audio` (≤1,000 characters). Accepted, not used. */
+  /** alania-v2.5 / v2: transcript of `reference_audio` (≤1,000 characters). Accepted, not used. */
   reference_text?: string;
-  /** alania-v2: declare the speaker consented. Required with `reference_audio`. */
+  /** alania-v2.5 / v2: declare the speaker consented. Required with `reference_audio`. */
   consent?: boolean;
   /** Per-request pronunciation overrides (≤200 entries) that beat the saved dictionary. */
   pronunciations?: Pronunciations;
-  /** alania-v2: guidance strength 1.0–5.0. Defaults to 2.0 (3.0 for voice design). */
+  /**
+   * alania-v2.5 / v2: guidance strength 1.0–5.0. Defaults to 2.0; for voice
+   * design 2.5 on alania-v2.5 and 3.0 on alania-v2.
+   */
   cfg?: number;
-  /** alania-v1 only: 0.01–1.0, defaults to 0.9. alania-v2 ignores it. */
+  /** alania-v1 only: 0.01–1.0, defaults to 0.9. alania-v2.5 and alania-v2 ignore it. */
   top_p?: number;
+  /**
+   * Return chunk and word timestamps in the `x-timestamps` header, read back
+   * as `SpeechResponse.timestamps`. Non-streaming requests only.
+   */
+  timestamps?: boolean;
   /** Extra fields merged into the request body (forward compatibility). */
   extra?: Record<string, unknown>;
 }
@@ -137,12 +171,63 @@ export interface SpeechResponse {
   readonly queueWaitMs: number | null;
   /** Sample rate parsed from `Content-Type` (`rate=`), when the server sends it. */
   readonly sampleRate: number | null;
+  /** `x-model-release`: the model release, such as `alania-v2.5`. */
+  readonly modelRelease: string | null;
+  /**
+   * Parsed `x-timestamps` JSON (chunk, turn and word timings) when the request
+   * sent `timestamps: true`. `null` when absent or not valid JSON.
+   */
+  readonly timestamps: unknown;
   /** Whole audio as an ArrayBuffer. */
   arrayBuffer(): Promise<ArrayBuffer>;
   /** Whole audio as a Blob (uses `contentType`). */
   blob(): Promise<Blob>;
   /** Raw byte stream (`Response.body`). `null` only for an empty body. */
   stream(): ReadableStream<Uint8Array> | null;
+}
+
+/** One speaker turn of `speech.dialogue()`. */
+export interface DialogueTurn {
+  /** What this speaker says. */
+  text: string;
+  /** Voice for this turn; the API default when omitted. */
+  voice?: AlaniaVoice;
+  /** Ready style for this turn. */
+  style?: AlaniaStyle;
+  /** How to speak this turn, ≤200 characters. */
+  instructions?: string;
+  /** Speaking speed 0.7–1.4. */
+  speed?: number;
+  /** Pause after this turn in milliseconds; overrides `pause_ms`. */
+  pause_after_ms?: number;
+  /** Extra fields merged into this turn (forward compatibility). */
+  extra?: Record<string, unknown>;
+}
+
+/** Body of `POST /v1/audio/dialogue`. */
+export interface DialogueCreateParams {
+  /** 1–64 turns, at most 10,000 characters of `text` in total. */
+  turns: DialogueTurn[];
+  /** Model id. Defaults to `alania-v2.5`. */
+  model?: AlaniaModel;
+  /** Pause between speakers in milliseconds. The API default is 380. */
+  pause_ms?: number;
+  /** Container of the returned audio. Defaults to `wav`. */
+  response_format?: TtsFormat;
+  /** Output sample rate, as in `speech.create()`. */
+  sample_rate?: number;
+  /** Return per-turn timings in `x-timestamps` (`SpeechResponse.timestamps`). */
+  timestamps?: boolean;
+  /** Extra fields merged into the request body (forward compatibility). */
+  extra?: Record<string, unknown>;
+}
+
+/** Options for `SpeechSocket.textDelta()`. */
+export interface TextDeltaOptions {
+  /** Voice for the buffered text. */
+  voice?: AlaniaVoice;
+  /** Extra fields merged into the `text_delta` message. */
+  extra?: Record<string, unknown>;
 }
 
 /** Connection settings for `speech.socket()`. */
@@ -188,6 +273,13 @@ export interface SpeechSocket {
    * outstanding it does nothing. Audio already in flight may still arrive.
    */
   cancel(): Promise<void>;
+  /**
+   * Stream LLM tokens: the server buffers `text_delta` chunks and speaks them
+   * at sentence boundaries. Call `textFlush()` when the turn ends.
+   */
+  textDelta(text: string, options?: TextDeltaOptions): Promise<void>;
+  /** Speak whatever `text_delta` text is still buffered, at once. */
+  textFlush(): Promise<void>;
   /** Ask the server to finish; `speech_end`/`stopped` arrive before the close. */
   stop(): void;
   /** Close the socket immediately. */
@@ -233,7 +325,11 @@ export interface AlaniaHealthResponse {
   status?: string;
   service?: string;
   model?: string;
-  models?: Record<string, { status?: string; sample_rate?: number; default?: boolean }>;
+  /**
+   * Per-model health. The API now names the field `state`; older responses
+   * used `status`. Read `state ?? status`.
+   */
+  models?: Record<string, { state?: string; status?: string; sample_rate?: number; default?: boolean }>;
   limits_degraded?: boolean;
   [key: string]: unknown;
 }

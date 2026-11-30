@@ -64,6 +64,7 @@
           <li><a href="0.2.1.html">0.2.0 to 0.2.1</a></li>
           <li><a href="0.2.2.html">0.2.1 to 0.2.2</a></li>
           <li><a href="0.2.3.html">0.2.2 to 0.2.3</a></li>
+          <li><a href="0.3.0.html">0.2.3 to 0.3.0</a></li>
           </ul>
         </div>
         <div class="nav-section">
@@ -118,8 +119,8 @@ also pass it directly to the constructor.</p>
 
 const pd = new PatientDesk({ apiKey: process.env.PATIENDESK_API_KEY });
 
-// Text to speech (Alania). The SDK defaults to alania-v1 (24 kHz) for backward
-// compatibility; pass model: &quot;alania-v2&quot; for the API&#39;s current default (48 kHz).
+// Text to speech (Alania). With no model the SDK uses alania-v2.5 (48 kHz), the
+// API&#39;s default. Pass model: &quot;alania-v1&quot; for the 24 kHz Alania-1 voice.
 const speech = await pd.speech.create({
   input: &quot;Randevunuz oluşturuldu.&quot;,
   response_format: &quot;wav&quot;,
@@ -145,7 +146,8 @@ console.log(statusDescription(status)); // &quot;All Systems Operational&quot;
 console.log(isOperational(status) ? &quot;up&quot; : &quot;degraded&quot;);
 
 const health = await fetchAlaniaHealth(); // GET /health/alania, per-model status
-console.log(health.status, health.models?.[&quot;alania-v2&quot;]?.status);
+const v25 = health.models?.[&quot;alania-v2.5&quot;];
+console.log(health.status, v25?.state ?? v25?.status);
 </code></pre>
 <h2 id="what-is-on-the-client">What is on the client</h2>
 <table>

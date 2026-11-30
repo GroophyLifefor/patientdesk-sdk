@@ -21,7 +21,7 @@ test("live: Alania returns a valid WAV for Turkish text", { skip }, async (t) =>
   const { fmt, data } = parseWav(bytes);
   assert.equal(fmt.audioFormat, 1, "PCM");
   assert.equal(fmt.channels, 1, "mono");
-  assert.equal(fmt.sampleRate, 24000, "24 kHz");
+  assert.equal(fmt.sampleRate, 48000, "48 kHz (alania-v2.5)");
   assert.equal(fmt.bitsPerSample, 16, "16-bit");
   assert.ok(data.length > 0, "non-empty audio data");
 });

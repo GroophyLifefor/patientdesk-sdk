@@ -20,6 +20,8 @@ test("exports the public API surface", () => {
   assert.equal(typeof sdk.fromBase64, "function");
   assert.equal(typeof sdk.describeBody, "function");
   assert.equal(sdk.MAX_INPUT_CHARS, 5000);
+  assert.equal(sdk.MAX_DIALOGUE_TURNS, 64);
+  assert.equal(sdk.MAX_DIALOGUE_CHARS, 10_000);
   assert.equal(sdk.MAX_REFERENCE_BYTES, 10 * 1024 * 1024);
   assert.equal(sdk.MAX_AUDIO_BYTES, 100 * 1024 * 1024);
   assert.ok(sdk.RETRYABLE_STATUS.has(429));

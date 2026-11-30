@@ -55,11 +55,12 @@ console.log((await fetchAlaniaHealth()).status);
 ```ts
 const speech = await pd.speech.create({
   input: "Yarın saat 14:05 için randevunuz var.", // ≤ 5,000 chars
-  model: "alania-v2",           // alania-v2 | alania-v1 | antalia-mini | ...
+  model: "alania-v2.5",         // the default · alania-v2 | alania-v1 | antalia-mini | ...
   voice: "alania2-f1",          // alania2-f1/nisa/oncel/m1/emre/fikri/sezgin/selin/lina/melisa/nil, alania, antalia-mini, saved voice id
   response_format: "mp3",       // wav | mp3 | opus | flac | aac | pcm | mulaw | alaw
   sample_rate: 24000,           // 8000…48000, capped at the model's rate
-  instructions: "speaking slowly and calmly", // alania-v2 only
+  instructions: "Sıcak ve sakin bir tonla.", // Turkish or English, natively on alania-v2.5
+  speed: 1.05,                  // alania-v2.5 only, 0.7–1.4
   seed: 42,                     // same seed + text + settings = same audio
 });
 
@@ -70,6 +71,8 @@ speech.model;         // x-model
 speech.characters;    // x-characters (billed; 0 for the free antalia-mini)
 speech.audioSeconds;  // x-audio-seconds
 speech.queueWaitMs;   // x-queue-wait-ms
+speech.modelRelease;  // x-model-release
+speech.timestamps;    // parsed x-timestamps, with timestamps: true
 await speech.arrayBuffer();   // whole file
 await speech.blob();          // Blob with the right type
 speech.stream();              // ReadableStream<Uint8Array> for low latency
@@ -78,26 +81,30 @@ speech.stream();              // ReadableStream<Uint8Array> for low latency
 `createRaw()` returns the raw `Response` if you want to pipe `response.body`
 straight into a player.
 
-### Alania-2 features
+### Alania-2.5 features
 
 | Feature | Fields |
 | --- | --- |
-| Style instructions | `instructions` (≤200 chars) or a ready `style` id (`support-warm`, `support-calm`, `sales-energetic`, `reception-smile`) |
+| Style instructions | `instructions` (≤200 chars, Turkish or English) or one of 12 ready `style` ids (`pd.styles.list()`) |
+| Speed and style strength | `speed` (0.7–1.4) · `style_strength` (0–3), alania-v2.5 only |
+| Inline tags | `[sigh]`, `[laugh]`, `[pause]`, `[gasp]` inside `input` |
 | Voice design | `voice_description` (≤200 chars) + `seed` |
 | Voice cloning (beta) | `reference_audio` + `consent: true` (3–30 s, ≤10 MB), or a saved voice id |
 | Pronunciation dictionary | `pronunciations` per request, or `pd.pronunciations` for the account |
-| Guidance | `cfg` (1.0–5.0, alania-v2) · `temperature` (0.6–2.0, default 1.0) |
+| Guidance | `cfg` (1.0–5.0) · `temperature` (0.6–2.0, default 1.0) |
+| Timestamps | `timestamps: true`, read back as `speech.timestamps` |
+| Dialogue | `pd.speech.dialogue({ turns })`: up to 64 speaker turns in one request |
 | Telephony | `response_format: "mulaw"` (or `"alaw"`) — headerless G.711 at 8 kHz |
 
-Alania-2 fields sent with `model: "alania-v1"` are rejected with
-`unsupported_field` instead of being silently ignored.
+A field the chosen model does not support is rejected with `unsupported_field`
+instead of being silently ignored, for example `speed` on `alania-v2`.
 
 ### HTTP streaming
 
 ```ts
 // Yields PCM as it is generated; strips the streamed WAV header (44 bytes,
 // 0xFFFFFFFF length fields) and carries a sample split across chunks.
-for await (const pcm of pd.speech.stream({ model: "alania-v2", input: longText, response_format: "pcm" })) {
+for await (const pcm of pd.speech.stream({ input: longText, response_format: "pcm" })) {
   player.write(pcm); // 48 kHz mono PCM16
 }
 ```
@@ -185,7 +192,7 @@ await pd.pronunciations.add({ term: "PatientDesk", say_as: "Peyşınt Desk" });
 await pd.pronunciations.delete(id);
 
 await pd.styles.list();     // ready style ids
-await pd.models.list();     // alania-v2 default, antalia-mini free, …
+await pd.models.list();     // alania-v2.5 default, antalia-mini free, …
 await pd.usage();           // quota usage
 ```
 
@@ -306,28 +313,30 @@ Dokümanlar: [groophylifefor.github.io/patientdesk-sdk](https://groophylifefor.g
 ```ts
 const pd = new PatientDesk({ apiKey: process.env.PATIENDESK_API_KEY });
 
-// Varsayılan hâlâ alania-v1'dir (geriye dönük uyumluluk); Alania-2 için model belirtin.
+// Model belirtilmezse alania-v2.5 + alania2-f1 (48 kHz) kullanılır.
 const ses = await pd.speech.create({
-  model: "alania-v2",
-  voice: "alania2-f1",
   input: "Randevunuz oluşturuldu.",
   response_format: "wav",
 });
 const metin = await pd.audio.transcribe({ audio: await ses.arrayBuffer(), audio_format: "wav" });
 ```
 
-> Önemli: PatientDesk API'sinin kendi varsayılanı artık `alania-v2` + `alania2-f1`
-> (48 kHz). SDK, mevcut kullanıcıları bozmamak için hâlâ `alania-v1` + `alania`
-> (24 kHz) gönderir. Yeni özellikler (üslup, tasarım, klonlama, mulaw/alaw,
-> akış) için `model`/`voice` alanlarını açıkça gönderin.
+> Önemli: 0.3.0'dan beri SDK, API ile aynı şekilde `alania-v2.5` + `alania2-f1`
+> (48 kHz) gönderir. Önceki sürümler `alania-v1` + `alania` (24 kHz)
+> gönderiyordu. Eski sese kalmak için `model: "alania-v1"` verin.
 
 ### Neler var
 
-- **Alania-2** alanları: `style`, `instructions`, `voice_description`,
-  `reference_audio` + `consent`, `pronunciations`, `cfg`, `sample_rate`
+- **Alania-2.5** alanları: `style` (12 hazır üslup), `instructions` (Türkçe ya da
+  İngilizce), `speed`, `style_strength`, `voice_description`,
+  `reference_audio` + `consent`, `pronunciations`, `cfg`, `sample_rate`,
+  `timestamps`
+- **Diyalog**: `pd.speech.dialogue()` ile tek istekte 64 tura kadar çok konuşmacı
 - **Telefon**: `response_format: "mulaw"` / `"alaw"` (8 kHz G.711) ve
-  `pd.speech.socket()` WebSocket oturumu
-- **HTTP akışı**: `pd.speech.stream()` (WAV başlığı atılır, bölünen örnek taşınır)
+  `pd.speech.socket()` WebSocket oturumu (`cancel()`, LLM için `textDelta()` /
+  `textFlush()`)
+- **HTTP akışı**: `pd.speech.stream()`, sıkıştırılmış biçimler (mp3, opus, flac,
+  aac) dahil her biçimde (WAV başlığı atılır, bölünen örnek taşınır)
 - **Duyu**: multipart yükleme (100 MB / 2 saat), `partial`/`vad`/`segment_*`
   olayları, `stop()` artık açık cümleyi finalize edilmesini bekler
 - **Hesap uçları**: `pd.voices`, `pd.pronunciations`, `pd.styles`, `pd.models`,

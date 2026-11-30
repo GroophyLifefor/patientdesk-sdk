@@ -52,8 +52,8 @@ import { PatientDesk } from "patientdesk-sdk";
 
 const pd = new PatientDesk({ apiKey: process.env.PATIENDESK_API_KEY });
 
-// Text to speech (Alania). The SDK defaults to alania-v1 (24 kHz) for backward
-// compatibility; pass model: "alania-v2" for the API's current default (48 kHz).
+// Text to speech (Alania). With no model the SDK uses alania-v2.5 (48 kHz), the
+// API's default. Pass model: "alania-v1" for the 24 kHz Alania-1 voice.
 const speech = await pd.speech.create({
   input: "Randevunuz oluşturuldu.",
   response_format: "wav",
@@ -83,7 +83,8 @@ console.log(statusDescription(status)); // "All Systems Operational"
 console.log(isOperational(status) ? "up" : "degraded");
 
 const health = await fetchAlaniaHealth(); // GET /health/alania, per-model status
-console.log(health.status, health.models?.["alania-v2"]?.status);
+const v25 = health.models?.["alania-v2.5"];
+console.log(health.status, v25?.state ?? v25?.status);
 ```
 
 ## What is on the client
