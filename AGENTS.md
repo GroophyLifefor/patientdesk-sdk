@@ -107,7 +107,8 @@ assumption.
   README has an English and a Turkish section.
 - Write `docs/md/X.Y.Z.md` ("Upgrading to X.Y.Z"): at a glance, details with an
   example, backward compatibility, verifying. Put breaking changes first.
-- Add the guide to `NAV` in `scripts/build-docs.mjs`.
+- Add the guide at the **top** of the Migration section of `NAV` in
+  `scripts/build-docs.mjs`. The list runs newest first.
 - Run `npm run docs:build` and commit the generated files with the sources.
 - The prose check rejects semicolons and em dashes in prose. It exits 0 even
   when it reports issues, so read its output.

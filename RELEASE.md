@@ -41,8 +41,9 @@ One release branch holds everything for the release:
 - **Migration guide** `docs/md/X.Y.Z.md` ("Upgrading to X.Y.Z"): at a glance,
   the details with an example, backward compatibility, how to verify. Copy the
   shape of the previous one.
-- **Docs nav**: add `{ slug: "X.Y.Z", label: "A.B.C to X.Y.Z" }` to the
-  upgrading section of `NAV` in `scripts/build-docs.mjs`.
+- **Docs nav**: add `{ slug: "X.Y.Z", label: "A.B.C to X.Y.Z" }` at the
+  **top** of the Migration section of `NAV` in `scripts/build-docs.mjs`. The
+  list runs newest first.
 - **Version**: `npm version X.Y.Z --no-git-tag-version` updates both
   `package.json` and `package-lock.json`.
 - **Generated docs**: `npm run docs:build` writes `docs/docs/*.html`,
