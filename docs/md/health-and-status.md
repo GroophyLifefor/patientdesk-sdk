@@ -84,7 +84,7 @@ Statuspage:
 | Field | Type | Notes |
 | --- | --- | --- |
 | `status` | `string` | `ok` when the service is up. |
-| `models` | `Record<string, { status, sample_rate, default }>` | Per-model status. |
+| `models` | `Record<string, { state, status, sample_rate, default }>` | Per-model health. The API now sends `state`. Older responses sent `status`, so read `state ?? status`. |
 | `limits_degraded` | `boolean` | Whether rate limits are relaxed/degraded. |
 
 The full bodies are preserved, so any extra field is available.

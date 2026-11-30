@@ -60,10 +60,11 @@
         <div class="nav-section">
           <p class="nav-section-title">Migration</p>
           <ul class="nav-list">
-          <li><a href="0.2.0.html">0.1.0 to 0.2.0</a></li>
-          <li><a href="0.2.1.html">0.2.0 to 0.2.1</a></li>
-          <li><a href="0.2.2.html">0.2.1 to 0.2.2</a></li>
+          <li><a href="0.3.0.html">0.2.3 to 0.3.0</a></li>
           <li><a href="0.2.3.html">0.2.2 to 0.2.3</a></li>
+          <li><a href="0.2.2.html">0.2.1 to 0.2.2</a></li>
+          <li><a href="0.2.1.html">0.2.0 to 0.2.1</a></li>
+          <li><a href="0.2.0.html">0.1.0 to 0.2.0</a></li>
           </ul>
         </div>
         <div class="nav-section">
@@ -146,9 +147,9 @@ async function speak(text: string) {
 
 await speak(&quot;Randevunuz yarın saat 14:05 için oluşturuldu.&quot;);
 </code></pre>
-<p>This uses the SDK&#39;s default <code>alania-v1</code> (24 kHz). For the API&#39;s current model,
-pass <code>model: &quot;alania-v2&quot;</code>, <code>voice: &quot;alania2-f1&quot;</code> and optionally a <code>style</code> or
-<code>instructions</code>, see <a href="text-to-speech.html">Text to speech</a>.</p>
+<p>This uses the SDK&#39;s default <code>alania-v2.5</code> with <code>alania2-f1</code> (48 kHz). Add a
+<code>style</code>, <code>instructions</code> or <code>speed</code> to change the delivery, see
+<a href="text-to-speech.html">Text to speech</a>.</p>
 <h3 id="low-latency-playback">Low latency playback</h3>
 <p>For a voice assistant you want audio to start before the whole file arrives.
 <code>pd.speech.stream()</code> yields PCM as it is generated, with the WAV header already
@@ -172,8 +173,8 @@ async function speakStreaming(text: string) {
 
 await speakStreaming(&quot;Bir saniye, kaydınızı kontrol ediyorum.&quot;);
 </code></pre>
-<p><code>pcm</code> is uncompressed 16-bit mono. The rate is 48 kHz for <code>alania-v2</code> and
-<code>antalia-mini</code>, 24 kHz for <code>alania-v1</code>, and it is also in the <code>Content-Type</code>
+<p><code>pcm</code> is uncompressed 16-bit mono. The rate is 48 kHz for <code>alania-v2.5</code>,
+<code>alania-v2</code> and <code>antalia-mini</code>, 24 kHz for <code>alania-v1</code>, and it is also in the <code>Content-Type</code>
 header (<code>audio/L16</code> with <code>rate=48000</code>) when you use <code>createRaw()</code>.</p>
 <p>Run it:</p>
 <pre class="shell-block"><code><span class="sh-cli">node</span> <span class="sh-cmd">examples/tts.mjs</span> <span class="sh-arg">&quot;Randevunuz</span> <span class="sh-arg">oluşturuldu.&quot;</span>

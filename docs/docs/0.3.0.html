@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>0.2.3 to 0.3.0 · patientdesk-sdk docs</title>
+  <meta name="description" content="This guide covers `patientdesk-sdk` `0.2.3` to `0.3.0`. PatientDesk released Alania-2.5 and made it the API's default. This release follows it, and it has **one breaking change**:…">
+  <link rel="canonical" href="https://groophylifefor.github.io/patientdesk-sdk/docs/0.3.0.html">
+  <meta property="og:title" content="0.2.3 to 0.3.0 · patientdesk-sdk docs">
+  <meta property="og:description" content="This guide covers `patientdesk-sdk` `0.2.3` to `0.3.0`. PatientDesk released Alania-2.5 and made it the API's default. This release follows it, and it has **one breaking change**:…">
+  <meta property="og:type" content="article">
+  <link rel="stylesheet" href="../assets/site.css">
+  <script defer src="https://umami.ordu.dev/script.js" data-website-id="250bd07e-3f44-447c-9e94-b4b012366c75"></script>
+</head>
+<body class="layout-doc">
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand site-brand" href="../index.html">patientdesk-sdk</a>
+      <nav class="topnav" aria-label="Site">
+        <a class="toplink on" href="0.3.0.html">Documentation</a>
+        <a class="toplink" href="https://www.npmjs.com/package/patientdesk-sdk">npm</a>
+        <a class="toplink" href="https://github.com/GroophyLifefor/patientdesk-sdk">GitHub</a>
+      </nav>
+      <button type="button" class="sidebar-toggle" aria-label="Open menu" hidden></button>
+    </div>
+  </header>
+  <div class="layout-body">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-scroll">
+        <div class="search">
+          <label class="search-label" for="doc-search">Search docs</label>
+          <input id="doc-search" type="search" class="search-input"
+            placeholder="Search docs" autocomplete="off" spellcheck="false"
+            aria-controls="search-results" aria-expanded="false">
+          <ul id="search-results" class="search-results" hidden></ul>
+        </div>
+        <div class="nav-section">
+          <p class="nav-section-title">Getting started</p>
+          <ul class="nav-list">
+          <li><a href="getting-started.html">Getting started</a></li>
+          </ul>
+        </div>
+        <div class="nav-section">
+          <p class="nav-section-title">Guides</p>
+          <ul class="nav-list">
+          <li><a href="text-to-speech.html">Text to speech</a></li>
+          <li><a href="speech-to-text.html">Speech to text</a></li>
+          <li><a href="streaming.html">Streaming</a></li>
+          <li><a href="recipes.html">Node.js recipes</a></li>
+          </ul>
+        </div>
+        <div class="nav-section">
+          <p class="nav-section-title">Reference</p>
+          <ul class="nav-list">
+          <li><a href="configuration.html">Configuration</a></li>
+          <li><a href="errors.html">Errors</a></li>
+          <li><a href="health-and-status.html">Health and status</a></li>
+          </ul>
+        </div>
+        <div class="nav-section">
+          <p class="nav-section-title">Migration</p>
+          <ul class="nav-list">
+          <li><a href="0.3.0.html" class="active">0.2.3 to 0.3.0</a></li>
+          <li><a href="0.2.3.html">0.2.2 to 0.2.3</a></li>
+          <li><a href="0.2.2.html">0.2.1 to 0.2.2</a></li>
+          <li><a href="0.2.1.html">0.2.0 to 0.2.1</a></li>
+          <li><a href="0.2.0.html">0.1.0 to 0.2.0</a></li>
+          </ul>
+        </div>
+        <div class="nav-section">
+          <p class="nav-section-title">Testing</p>
+          <ul class="nav-list">
+          <li><a href="testing.html">Testing</a></li>
+          <li><a href="troubleshooting.html">Troubleshooting</a></li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+    <div class="content-column">
+      <main class="doc-main">
+        <article class="markdown prose"><h1 id="upgrading-to-0-3-0">Upgrading to 0.3.0</h1>
+<p>This guide covers <code>patientdesk-sdk</code> <code>0.2.3</code> to <code>0.3.0</code>. PatientDesk released
+Alania-2.5 and made it the API&#39;s default. This release follows it, and it has
+<strong>one breaking change</strong>: the SDK&#39;s default model.</p>
+<h2 id="at-a-glance">At a glance</h2>
+<ul>
+<li><strong>Breaking:</strong> with no <code>model</code>, the SDK now sends <code>alania-v2.5</code> and
+<code>alania2-f1</code> (48 kHz). Before 0.3.0 it sent <code>alania-v1</code> and <code>alania</code>
+(24 kHz).</li>
+<li>New request fields: <code>speed</code>, <code>style_strength</code> and <code>timestamps</code>.</li>
+<li>New <code>pd.speech.dialogue()</code> for multi-speaker audio in one request.</li>
+<li>New <code>socket.textDelta()</code> and <code>socket.textFlush()</code> for LLM token streaming.</li>
+<li>Every <code>response_format</code> can stream now, compressed ones included.</li>
+<li><code>SpeechResponse</code> gains <code>modelRelease</code> and <code>timestamps</code>.</li>
+<li><code>AlaniaStyle</code> lists all 12 ready styles, <code>formal</code>, <code>confident</code> and <code>firm</code>
+among them.</li>
+<li>Per-model health uses <code>state</code> instead of <code>status</code>.</li>
+</ul>
+<h2 id="the-default-model">The default model</h2>
+<p>PatientDesk&#39;s API defaults to Alania-2.5. Until now the SDK pinned Alania-1 so
+that existing code kept the same voice. From 0.3.0 the SDK matches the API.</p>
+<p>What changes for a request with no <code>model</code>:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>0.2.3</th>
+<th>0.3.0</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>model</code></td>
+<td><code>alania-v1</code></td>
+<td><code>alania-v2.5</code></td>
+</tr>
+<tr>
+<td><code>voice</code></td>
+<td><code>alania</code></td>
+<td><code>alania2-f1</code></td>
+</tr>
+<tr>
+<td>Sample rate</td>
+<td>24 kHz</td>
+<td>48 kHz</td>
+</tr>
+</tbody></table>
+<p>Code that plays or stores raw <code>pcm</code> at a fixed 24 kHz now plays at the wrong
+speed. Either read the rate (<code>speech.sampleRate</code>, or byte 24 of a WAV header),
+or keep the old voice:</p>
+<pre><code class="language-ts">await pd.speech.create({ model: &quot;alania-v1&quot;, input: &quot;Merhaba&quot; });
+</code></pre>
+<p>To stay on Alania-2, send <code>model: &quot;alania-v2&quot;</code>. Professional (LoRA-tuned)
+voices currently run on <code>alania-v2</code> only. Instant clones and saved designs run
+on <code>alania-v2.5</code>.</p>
+<h2 id="speed-style-strength-and-tags">Speed, style strength and tags</h2>
+<pre><code class="language-ts">await pd.speech.create({
+  input: &quot;Randevunuz yarın saat 14:05&#39;te. [pause] Görüşmek üzere.&quot;,
+  instructions: &quot;Sıcak ve sakin bir tonla.&quot;,
+  speed: 0.9,          // 0.7–1.4, default 1.0
+  style_strength: 1.3, // 0–3, default 1.0
+});
+</code></pre>
+<p>Both fields work on <code>alania-v2.5</code> only. Other models answer
+<code>unsupported_field</code>. Instructions and voice descriptions can be written in
+Turkish or English with no translation step. <code>input</code> can mix Turkish and
+English, and reads <code>[sigh]</code>, <code>[laugh]</code>, <code>[pause]</code> and <code>[gasp]</code>.</p>
+<h2 id="timestamps">Timestamps</h2>
+<p><code>timestamps: true</code> returns chunk and word timings in the <code>x-timestamps</code> header.
+The SDK parses it into <code>speech.timestamps</code>, which is <code>null</code> when the header is
+missing. It works on non-streaming requests.</p>
+<h2 id="dialogue">Dialogue</h2>
+<pre><code class="language-ts">const audio = await pd.speech.dialogue({
+  turns: [
+    { voice: &quot;alania2-f1&quot;, style: &quot;reception-smile&quot;, text: &quot;Merhaba, hoş geldiniz!&quot; },
+    { voice: &quot;alania2-oncel&quot;, text: &quot;Randevumu yarına alabilir miyiz?&quot; },
+  ],
+});
+</code></pre>
+<p>Up to 64 turns and 10,000 characters. See
+<a href="text-to-speech.html#dialogue">Text to speech</a>.</p>
+<h2 id="llm-token-streaming">LLM token streaming</h2>
+<pre><code class="language-ts">for await (const token of llm.stream(prompt)) socket.textDelta(token);
+socket.textFlush();
+</code></pre>
+<p>The server speaks the buffered text at sentence boundaries. See
+<a href="streaming.html#llm-token-streaming">Streaming</a>.</p>
+<h2 id="compressed-streaming">Compressed streaming</h2>
+<p><code>speech.stream({ response_format: &quot;mp3&quot; })</code> used to fail with a 400. The API
+now encodes <code>mp3</code>, <code>opus</code>, <code>flac</code> and <code>aac</code> as it streams, and the SDK passes
+those bytes through unchanged.</p>
+<h2 id="health">Health</h2>
+<p><code>fetchAlaniaHealth()</code> returns the body as-is. Per-model entries now carry
+<code>state</code> where they used to carry <code>status</code>. The type has both, so read
+<code>state ?? status</code>.</p>
+<h2 id="backward-compatibility">Backward compatibility</h2>
+<ul>
+<li>Code that passes <code>model</code> explicitly behaves as before.</li>
+<li>New fields and methods are additions.</li>
+<li><code>SpeechSocket</code> has two new methods. A hand-written object that implements
+the interface needs <code>textDelta</code> and <code>textFlush</code>.</li>
+</ul>
+<h2 id="verifying-the-upgrade">Verifying the upgrade</h2>
+<pre class="shell-block"><code><span class="sh-cli">npm</span> <span class="sh-cmd">run</span> <span class="sh-arg">typecheck</span>
+<span class="sh-cli">npm</span> <span class="sh-cmd">test</span>
+</code></pre></article>
+        <footer class="doc-footer">
+          <p>patientdesk-sdk is unofficial and not affiliated with PatientDesk. MIT licensed.</p>
+        </footer>
+      </main>
+        <nav class="toc" aria-label="On this page">
+          <p class="toc-title">On this page</p>
+          <ul>
+          <li><a href="#at-a-glance">At a glance</a></li>
+          <li><a href="#the-default-model">The default model</a></li>
+          <li><a href="#speed-style-strength-and-tags">Speed, style strength and tags</a></li>
+          <li><a href="#timestamps">Timestamps</a></li>
+          <li><a href="#dialogue">Dialogue</a></li>
+          <li><a href="#llm-token-streaming">LLM token streaming</a></li>
+          <li><a href="#compressed-streaming">Compressed streaming</a></li>
+          <li><a href="#health">Health</a></li>
+          <li><a href="#backward-compatibility">Backward compatibility</a></li>
+          <li><a href="#verifying-the-upgrade">Verifying the upgrade</a></li>
+          </ul>
+        </nav>
+    </div>
+  </div>
+  <script src="../assets/docs.js" defer></script>
+</body>
+</html>

@@ -12,9 +12,8 @@ Three streaming paths are documented by PatientDesk. The SDK wraps all of them:
 
 ```ts
 for await (const pcm of pd.speech.stream({
-  model: "alania-v2",
   input: longText,
-  response_format: "pcm", // wav | pcm | mulaw | alaw only
+  response_format: "pcm", // any format, mp3 | opus | flac | aac included
 })) {
   player.write(pcm);      // 48 kHz mono PCM16 (24 kHz for alania-v1)
 }
@@ -26,7 +25,8 @@ for await (const pcm of pd.speech.stream({
   the next frame.
 - Long text is split at sentence boundaries server-side, with 250 ms of silence
   between parts.
-- `mp3`, `opus`, `flac` and `aac` cannot stream, those requests return 400.
+- `mp3`, `opus`, `flac` and `aac` stream too, encoded as they are generated. The
+  helper passes their bytes through unchanged, so feed them to a decoder.
 
 `createRaw({ stream: true })` returns the raw `Response` if you want to handle
 the body yourself.
@@ -92,6 +92,22 @@ for (let i = 0; i < unfinished; i++) socket.cancel();
   outstanding, `cancel()` does nothing.
 - `close()` also stops the current `speak`, but the next reply then needs a new
   connection.
+
+### LLM token streaming
+
+Instead of whole sentences, send tokens as your LLM produces them. The server
+buffers `text_delta` text and speaks it at sentence boundaries. `textFlush()`
+speaks what is left when the turn ends.
+
+```ts
+for await (const token of llm.stream(prompt)) {
+  socket.textDelta(token, { voice: "alania2-f1" });
+}
+socket.textFlush();
+```
+
+`textDelta()`, `textFlush()`, `speak()` and `cancel()` share one queue, so they
+reach the server in call order.
 
 ## WebSocket (STT)
 

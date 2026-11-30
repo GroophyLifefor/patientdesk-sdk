@@ -11,9 +11,9 @@ test("create() sends model/input/voice and the default format", async () => {
   const speech = await pd.speech.create({ input: "Merhaba" });
   assert.equal(fetch.calls[0].url, URL_SPEECH);
   assert.deepEqual(JSON.parse(fetch.calls[0].init.body), {
-    model: "alania-v1",
+    model: "alania-v2.5",
     input: "Merhaba",
-    voice: "alania",
+    voice: "alania2-f1",
     response_format: "wav",
   });
   assert.equal(speech.contentType, "audio/wav");
@@ -24,9 +24,9 @@ test("create() forwards temperature, seed, stream and extra fields", async () =>
   const pd = new PatientDesk({ apiKey: "k", fetch });
   await pd.speech.create({ input: "x", response_format: "mp3", temperature: 0.5, seed: 7, stream: true, extra: { lang: "tr" } });
   assert.deepEqual(JSON.parse(fetch.calls[0].init.body), {
-    model: "alania-v1",
+    model: "alania-v2.5",
     input: "x",
-    voice: "alania",
+    voice: "alania2-f1",
     response_format: "mp3",
     temperature: 0.5,
     seed: 7,
@@ -231,4 +231,91 @@ test("stream() passes headerless mulaw through untouched", async () => {
   const chunks = [];
   for await (const chunk of pd.speech.stream({ input: "x", response_format: "mulaw" })) chunks.push([...chunk]);
   assert.deepEqual(chunks, [[1, 2, 3]]);
+});
+
+test("create() forwards the alania-v2.5 fields and reads release and timestamps", async () => {
+  const stamps = { words: [{ word: "Merhaba", start: 0, end: 0.4 }] };
+  const fetch = mockFetch(() =>
+    audio([1, 2], "audio/wav", { "x-model-release": "alania-v2.5", "x-timestamps": JSON.stringify(stamps) }),
+  );
+  const pd = new PatientDesk({ apiKey: "k", fetch });
+  const speech = await pd.speech.create({
+    input: "Merhaba [pause] nasılsınız?",
+    style: "formal",
+    speed: 1.05,
+    style_strength: 1.2,
+    timestamps: true,
+  });
+  assert.deepEqual(JSON.parse(fetch.calls[0].init.body), {
+    model: "alania-v2.5",
+    input: "Merhaba [pause] nasılsınız?",
+    voice: "alania2-f1",
+    response_format: "wav",
+    style: "formal",
+    speed: 1.05,
+    style_strength: 1.2,
+    timestamps: true,
+  });
+  assert.equal(speech.modelRelease, "alania-v2.5");
+  assert.deepEqual(speech.timestamps, stamps);
+});
+
+test("create() leaves timestamps null when the header is absent or invalid", async () => {
+  const fetch = mockFetch((_u, _i, n) => audio([1, 2], "audio/wav", n === 1 ? {} : { "x-timestamps": "{oops" }));
+  const pd = new PatientDesk({ apiKey: "k", fetch });
+  assert.equal((await pd.speech.create({ input: "x" })).timestamps, null);
+  assert.equal((await pd.speech.create({ input: "x" })).timestamps, null);
+});
+
+test("stream() passes compressed formats through untouched", async () => {
+  const bytes = [0xff, 0xfb, 0x90, 0x00, 0x01];
+  const fetch = mockFetch(() => audio(bytes, "audio/mpeg"));
+  const pd = new PatientDesk({ apiKey: "k", fetch });
+  const chunks = [];
+  for await (const chunk of pd.speech.stream({ input: "x", response_format: "mp3" })) chunks.push(...chunk);
+  assert.deepEqual(chunks, bytes);
+  const body = JSON.parse(fetch.calls[0].init.body);
+  assert.equal(body.stream, true);
+  assert.equal(body.response_format, "mp3");
+});
+
+test("dialogue() posts the turns and returns the audio with timestamps", async () => {
+  const fetch = mockFetch(() => audio([1, 2, 3, 4], "audio/wav", { "x-timestamps": "[{\"turn\":0}]" }));
+  const pd = new PatientDesk({ apiKey: "k", fetch });
+  const result = await pd.speech.dialogue({
+    pause_ms: 250,
+    timestamps: true,
+    turns: [
+      { voice: "alania2-f1", style: "reception-smile", text: "Merhaba!" },
+      { voice: "alania2-oncel", text: "Randevumu alabilir miyiz?", speed: 0.9, pause_after_ms: 500 },
+    ],
+  });
+  assert.equal(fetch.calls[0].url, "https://voice.patientdesk.ai/v1/audio/dialogue");
+  assert.equal(fetch.calls[0].init.method, "POST");
+  assert.deepEqual(JSON.parse(fetch.calls[0].init.body), {
+    model: "alania-v2.5",
+    turns: [
+      { text: "Merhaba!", voice: "alania2-f1", style: "reception-smile" },
+      { text: "Randevumu alabilir miyiz?", voice: "alania2-oncel", speed: 0.9, pause_after_ms: 500 },
+    ],
+    response_format: "wav",
+    pause_ms: 250,
+    timestamps: true,
+  });
+  assert.deepEqual(result.timestamps, [{ turn: 0 }]);
+  assert.equal(new Uint8Array(await result.arrayBuffer()).length, 4);
+});
+
+test("dialogue() validates turns before sending", async () => {
+  const fetch = mockFetch(() => audio());
+  const pd = new PatientDesk({ apiKey: "k", fetch });
+  await assert.rejects(() => pd.speech.dialogue({ turns: [] }), TypeError);
+  await assert.rejects(() => pd.speech.dialogue({ turns: [{ text: " " }] }), /turns\[0\]\.text/);
+  const many = Array.from({ length: 65 }, () => ({ text: "a" }));
+  await assert.rejects(() => pd.speech.dialogue({ turns: many }), /at most 64/);
+  await assert.rejects(
+    () => pd.speech.dialogue({ turns: [{ text: "a".repeat(6000) }, { text: "b".repeat(4001) }] }),
+    /10001 characters/,
+  );
+  assert.equal(fetch.calls.length, 0);
 });

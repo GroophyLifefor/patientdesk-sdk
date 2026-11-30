@@ -60,8 +60,8 @@ import { PatientDesk } from "patientdesk-sdk";
 
 const pd = new PatientDesk({ apiKey: process.env.PATIENDESK_API_KEY });
 
-// Text to speech (Alania). The SDK defaults to alania-v1 (24 kHz) for backward
-// compatibility; pass model: "alania-v2" for the API's current default (48 kHz).
+// Text to speech (Alania). With no model the SDK uses alania-v2.5 (48 kHz), the
+// API's default. Pass model: "alania-v1" for the 24 kHz Alania-1 voice.
 const speech = await pd.speech.create({
   input: "Randevunuz oluşturuldu.",
   response_format: "wav",
@@ -91,7 +91,8 @@ console.log(statusDescription(status)); // "All Systems Operational"
 console.log(isOperational(status) ? "up" : "degraded");
 
 const health = await fetchAlaniaHealth(); // GET /health/alania, per-model status
-console.log(health.status, health.models?.["alania-v2"]?.status);
+const v25 = health.models?.["alania-v2.5"];
+console.log(health.status, v25?.state ?? v25?.status);
 ```
 
 ## What is on the client
@@ -134,15 +135,16 @@ Source: https://groophylifefor.github.io/patientdesk-sdk/docs/text-to-speech.md
 Alania is PatientDesk's text-to-speech model. One endpoint, `POST /audio/speech`,
 takes JSON and returns the audio itself as the response body.
 
-> **Default model:** PatientDesk's API now defaults to `alania-v2` (48 kHz). This
-> SDK keeps sending `alania-v1` + `alania` (24 kHz) unless you pass a model, so
-> existing code does not change. Pass `model: "alania-v2"` for the current model.
+> **Default model:** since 0.3.0 the SDK sends `alania-v2.5` + `alania2-f1`
+> (48 kHz) when you pass no model, the same as the API. Pass
+> `model: "alania-v2"` or `model: "alania-v1"` to stay on an earlier release. See
+> [Upgrading to 0.3.0](0.3.0.md).
 
 ## Basic call
 
 ```ts
 const speech = await pd.speech.create({
-  model: "alania-v2",
+  model: "alania-v2.5",
   voice: "alania2-f1",
   input: "Yarın saat 14:05 için randevunuz var.",
   response_format: "mp3",
@@ -179,21 +181,22 @@ Read the body **once**. Pick one of `arrayBuffer`, `blob` or `stream`.
 
 | Field | Type | SDK default | Notes |
 | --- | --- | --- | --- |
-| `input` | `string` | required | Up to 5,000 characters. Longer text throws `RangeError`. |
-| `model` | `string` | `"alania-v1"` | `alania-v2`, `alania-v1`, `antalia-mini` (free). The API's own default is `alania-v2`. |
-| `voice` | `string` | model's voice | Defaults: `alania` (v1), `alania2-f1` (v2), `antalia-mini`. One of the built-ins (see Built-in voices), a voice name, or a saved voice id. |
+| `input` | `string` | required | Turkish or bilingual Turkish + English, up to 5,000 characters. Longer text throws `RangeError`. alania-v2.5 reads the tags `[sigh]`, `[laugh]`, `[pause]`, `[gasp]`. |
+| `model` | `string` | `"alania-v2.5"` | `alania-v2.5`, `alania-v2`, `alania-v1`, `antalia-mini` (free). |
+| `voice` | `string` | model's voice | Defaults: `alania2-f1` (v2.5 and v2), `alania` (v1), `antalia-mini`. One of the built-ins (see Built-in voices), a voice name, or a saved voice id. |
 | `response_format` | `TtsFormat` | `"wav"` | `wav`, `mp3`, `opus`, `flac`, `aac`, `pcm`, `mulaw`, `alaw`. |
 | `sample_rate` | `number` | model's rate | `8000`, `16000`, `22050`, `24000`, `44100`, `48000` (capped at the model). G.711 defaults to 8000. |
-| `temperature` | `number` | server side | v1: 0–2.0 (default 0.30) · v2: 0.6–2.0 (default 1.0). |
+| `temperature` | `number` | server side | v1: 0–2.0 (default 0.30) · v2.5 and v2: 0.6–2.0 (default 1.0). |
 | `seed` | `number` | unset | Same text + seed + settings reproduce the same audio. |
 | `stream` | `boolean` | `false` | Stream the audio as it is generated; see [Streaming](streaming.md). |
+| `timestamps` | `boolean` | unset | Chunk and word timings in `x-timestamps`, read as `speech.timestamps`. Non-streaming requests only. |
 | `extra` | `Record<string, unknown>` | unset | Merged into the body for forward compatibility. |
 
 ## Built-in voices
 
 | Voice | Note |
 | --- | --- |
-| `alania2-f1` | Female, Alania-2's default voice. |
+| `alania2-f1` | Female, the default voice on Alania-2.5 and Alania-2. |
 | `alania2-nisa` | Female, gentle and playful. |
 | `alania2-oncel` | Male, mature and reassuring. The default male voice. |
 | `alania2-m1` | Male. |
@@ -210,34 +213,37 @@ Read the body **once**. Pick one of `arrayBuffer`, `blob` or `stream`.
 The named voices also accept their bare name (`"nisa"`, `"öncel"` or `"oncel"`
 for Öncel, or `"male"` / `"erkek"`). `alania2-m2` and `alania2-f2` were retired
 on 12 October 2026, so requests naming them get `400 unknown_voice`. The nine
-named voices are designed voices (no actor recordings), each speaking from its
-own fixed reference. They are not trained into the model, so with a style or an
-`instructions` they drift a little further from their own timbre than
-`alania2-f1` and `alania2-m1` do.
+named voices are designed voices (no actor recordings). On Alania-2.5 all 11
+built-in voices are trained into the model. On Alania-2 the named ones speak from
+a fixed reference and drift a little further from their timbre with a style or
+`instructions`.
 
-## Alania-2 fields
+## Alania-2.5 and Alania-2 fields
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `style` | `string` | Ready style id: `support-warm`, `support-calm`, `sales-energetic`, `reception-smile` (`pd.styles.list()`). Cannot combine with `instructions`/`voice_description`. |
-| `instructions` | `string` | How to speak, ≤200 characters, no parentheses. Non-English is translated. |
-| `voice_description` | `string` | Design a new voice from a description, ≤200 characters. Combine with `seed` to reproduce it. |
+| `style` | `string` | One of 12 ready styles: `support-warm`, `support-calm`, `sales-energetic`, `reception-smile`, `apologetic`, `empathetic`, `slow`, `fast`, `whisper`, `formal`, `confident`, `firm` (`pd.styles.list()`). Cannot combine with `instructions`/`voice_description`. |
+| `instructions` | `string` | How to speak, ≤200 characters, no parentheses. alania-v2.5 reads Turkish and English natively. alania-v2 translates non-English. |
+| `speed` | `number` | alania-v2.5 only: 0.7–1.4, default 1.0 (0.85 slower, 1.2 faster). |
+| `style_strength` | `number` | alania-v2.5 only: 0–3, default 1.0. Strengthens or softens `instructions`/`style`. |
+| `voice_description` | `string` | Design a new voice from a Turkish or English description, ≤200 characters. Combine with `seed` to reproduce it. |
 | `reference_audio` | `Uint8Array \| ArrayBuffer \| Blob \| string` | Clone from a 3–30 s sample (≤10 MB); bytes or base64/data URI. |
 | `reference_text` | `string` | Transcript of the sample (≤1,000 chars). Accepted, not used. |
 | `consent` | `boolean` | Required with `reference_audio`: declares the speaker consented. |
 | `pronunciations` | `object \| array` | Per-request overrides, e.g. `{ PatientDesk: "Peyşınt Desk" }` (≤200). Beats the saved dictionary. |
-| `cfg` | `number` | 1.0–5.0 guidance strength (default 2.0, design 3.0). |
-| `top_p` | `number` | alania-v1 only (0.01–1.0, default 0.9); alania-v2 ignores it. |
+| `cfg` | `number` | 1.0–5.0 guidance strength (default 2.0, design 2.5 on v2.5 and 3.0 on v2). |
+| `top_p` | `number` | alania-v1 only (0.01–1.0, default 0.9). alania-v2.5 and alania-v2 ignore it. |
 
-Sending an Alania-2 field with `model: "alania-v1"` is rejected with
-`unsupported_field`, not silently ignored. Likewise `instructions` +
+A field the chosen model does not support is rejected with `unsupported_field`,
+not silently ignored: `style` or cloning on `alania-v1`, `speed` on `alania-v2`.
+Professional (LoRA-tuned) voices run on `model: "alania-v2"`. Likewise `instructions` +
 `voice_description` (or `style`) is rejected with `conflicting_fields`.
 
 ## Output formats
 
 | `response_format` | `contentType` | Notes |
 | --- | --- | --- |
-| `wav` | `audio/wav` | 16-bit mono; 48 kHz (v2) or 24 kHz (v1). |
+| `wav` | `audio/wav` | 16-bit mono; 48 kHz (v2.5 and v2) or 24 kHz (v1). |
 | `pcm` | `audio/L16` | Headerless; the rate is in `Content-Type` (`audio/L16; rate=48000`). |
 | `mulaw` | `audio/PCMU` | Headerless G.711, one byte per sample, 8 kHz by default. |
 | `alaw` | `audio/PCMA` | Same, A-law. |
@@ -253,15 +259,40 @@ When the server sends a `Content-Type`, it wins over the table.
 ```ts
 // Yields PCM as it is generated. Strips the streamed WAV header and carries a
 // sample split across network chunks.
-for await (const pcm of pd.speech.stream({ model: "alania-v2", input: longText })) {
+for await (const pcm of pd.speech.stream({ input: longText })) {
   player.write(pcm); // 48 kHz mono PCM16 (24 kHz for alania-v1)
 }
 ```
 
 `createRaw()` skips the wrapper: pass `stream: true` and read `response.body`
-yourself. Only `wav`, `pcm`, `mulaw` and `alaw` stream. Compressed formats
-return 400. For many sentences over one connection, use the WebSocket session,
-see [Streaming](streaming.md).
+yourself. Every format streams, `mp3`, `opus`, `flac` and `aac` included.
+`stream()` passes compressed bytes through as they arrive. For many sentences
+over one connection, use the WebSocket session, see [Streaming](streaming.md).
+
+## Dialogue
+
+`pd.speech.dialogue()` speaks a multi-speaker conversation in one request
+(`POST /audio/dialogue`), with natural pauses between speakers. It takes up to
+64 turns and 10,000 characters of text, and returns the same `SpeechResponse`
+as `create()`.
+
+```ts
+const audio = await pd.speech.dialogue({
+  pause_ms: 250, // between speakers; the API default is 380
+  timestamps: true,
+  turns: [
+    { voice: "alania2-f1", style: "reception-smile", text: "Merhaba, hoş geldiniz!" },
+    { voice: "alania2-oncel", text: "Randevumu yarın saat on beşe alabilir miyiz?" },
+    { voice: "alania2-f1", style: "support-warm", text: "Tabii, hemen güncelliyorum.", pause_after_ms: 600 },
+  ],
+});
+audio.timestamps; // per-turn timings from x-timestamps
+```
+
+Each turn can set `voice`, `style` or `instructions`, `speed` and
+`pause_after_ms`. Billing counts the total text, at the same per-character
+price. Empty turns, more than 64 turns, or more than 10,000 characters throw
+before any request is sent.
 
 ## Splitting long text
 
@@ -419,9 +450,8 @@ Three streaming paths are documented by PatientDesk. The SDK wraps all of them:
 
 ```ts
 for await (const pcm of pd.speech.stream({
-  model: "alania-v2",
   input: longText,
-  response_format: "pcm", // wav | pcm | mulaw | alaw only
+  response_format: "pcm", // any format, mp3 | opus | flac | aac included
 })) {
   player.write(pcm);      // 48 kHz mono PCM16 (24 kHz for alania-v1)
 }
@@ -433,7 +463,8 @@ for await (const pcm of pd.speech.stream({
   the next frame.
 - Long text is split at sentence boundaries server-side, with 250 ms of silence
   between parts.
-- `mp3`, `opus`, `flac` and `aac` cannot stream, those requests return 400.
+- `mp3`, `opus`, `flac` and `aac` stream too, encoded as they are generated. The
+  helper passes their bytes through unchanged, so feed them to a decoder.
 
 `createRaw({ stream: true })` returns the raw `Response` if you want to handle
 the body yourself.
@@ -499,6 +530,22 @@ for (let i = 0; i < unfinished; i++) socket.cancel();
   outstanding, `cancel()` does nothing.
 - `close()` also stops the current `speak`, but the next reply then needs a new
   connection.
+
+### LLM token streaming
+
+Instead of whole sentences, send tokens as your LLM produces them. The server
+buffers `text_delta` text and speaks it at sentence boundaries. `textFlush()`
+speaks what is left when the turn ends.
+
+```ts
+for await (const token of llm.stream(prompt)) {
+  socket.textDelta(token, { voice: "alania2-f1" });
+}
+socket.textFlush();
+```
+
+`textDelta()`, `textFlush()`, `speak()` and `cancel()` share one queue, so they
+reach the server in call order.
 
 ## WebSocket (STT)
 
@@ -633,9 +680,9 @@ async function speak(text: string) {
 await speak("Randevunuz yarın saat 14:05 için oluşturuldu.");
 ```
 
-This uses the SDK's default `alania-v1` (24 kHz). For the API's current model,
-pass `model: "alania-v2"`, `voice: "alania2-f1"` and optionally a `style` or
-`instructions`, see [Text to speech](text-to-speech.md).
+This uses the SDK's default `alania-v2.5` with `alania2-f1` (48 kHz). Add a
+`style`, `instructions` or `speed` to change the delivery, see
+[Text to speech](text-to-speech.md).
 
 ### Low latency playback
 
@@ -664,8 +711,8 @@ async function speakStreaming(text: string) {
 await speakStreaming("Bir saniye, kaydınızı kontrol ediyorum.");
 ```
 
-`pcm` is uncompressed 16-bit mono. The rate is 48 kHz for `alania-v2` and
-`antalia-mini`, 24 kHz for `alania-v1`, and it is also in the `Content-Type`
+`pcm` is uncompressed 16-bit mono. The rate is 48 kHz for `alania-v2.5`,
+`alania-v2` and `antalia-mini`, 24 kHz for `alania-v1`, and it is also in the `Content-Type`
 header (`audio/L16` with `rate=48000`) when you use `createRaw()`.
 
 Run it:
@@ -1097,7 +1144,7 @@ Statuspage:
 | Field | Type | Notes |
 | --- | --- | --- |
 | `status` | `string` | `ok` when the service is up. |
-| `models` | `Record<string, { status, sample_rate, default }>` | Per-model status. |
+| `models` | `Record<string, { state, status, sample_rate, default }>` | Per-model health. The API now sends `state`. Older responses sent `status`, so read `state ?? status`. |
 | `limits_degraded` | `boolean` | Whether rate limits are relaxed/degraded. |
 
 The full bodies are preserved, so any extra field is available.
@@ -1107,6 +1154,331 @@ The full bodies are preserved, so any extra field is available.
 `scripts/preflight.mjs` calls `fetchStatus`: it requires `PATIENDESK_API_KEY`,
 checks the service, and stops the live suite with one message when the service is
 not fully operational. See [Testing](testing.md).
+
+---
+
+Source: https://groophylifefor.github.io/patientdesk-sdk/docs/0.3.0.md
+
+# Upgrading to 0.3.0
+
+This guide covers `patientdesk-sdk` `0.2.3` to `0.3.0`. PatientDesk released
+Alania-2.5 and made it the API's default. This release follows it, and it has
+**one breaking change**: the SDK's default model.
+
+## At a glance
+
+- **Breaking:** with no `model`, the SDK now sends `alania-v2.5` and
+  `alania2-f1` (48 kHz). Before 0.3.0 it sent `alania-v1` and `alania`
+  (24 kHz).
+- New request fields: `speed`, `style_strength` and `timestamps`.
+- New `pd.speech.dialogue()` for multi-speaker audio in one request.
+- New `socket.textDelta()` and `socket.textFlush()` for LLM token streaming.
+- Every `response_format` can stream now, compressed ones included.
+- `SpeechResponse` gains `modelRelease` and `timestamps`.
+- `AlaniaStyle` lists all 12 ready styles, `formal`, `confident` and `firm`
+  among them.
+- Per-model health uses `state` instead of `status`.
+
+## The default model
+
+PatientDesk's API defaults to Alania-2.5. Until now the SDK pinned Alania-1 so
+that existing code kept the same voice. From 0.3.0 the SDK matches the API.
+
+What changes for a request with no `model`:
+
+| | 0.2.3 | 0.3.0 |
+| --- | --- | --- |
+| `model` | `alania-v1` | `alania-v2.5` |
+| `voice` | `alania` | `alania2-f1` |
+| Sample rate | 24 kHz | 48 kHz |
+
+Code that plays or stores raw `pcm` at a fixed 24 kHz now plays at the wrong
+speed. Either read the rate (`speech.sampleRate`, or byte 24 of a WAV header),
+or keep the old voice:
+
+```ts
+await pd.speech.create({ model: "alania-v1", input: "Merhaba" });
+```
+
+To stay on Alania-2, send `model: "alania-v2"`. Professional (LoRA-tuned)
+voices currently run on `alania-v2` only. Instant clones and saved designs run
+on `alania-v2.5`.
+
+## Speed, style strength and tags
+
+```ts
+await pd.speech.create({
+  input: "Randevunuz yarın saat 14:05'te. [pause] Görüşmek üzere.",
+  instructions: "Sıcak ve sakin bir tonla.",
+  speed: 0.9,          // 0.7–1.4, default 1.0
+  style_strength: 1.3, // 0–3, default 1.0
+});
+```
+
+Both fields work on `alania-v2.5` only. Other models answer
+`unsupported_field`. Instructions and voice descriptions can be written in
+Turkish or English with no translation step. `input` can mix Turkish and
+English, and reads `[sigh]`, `[laugh]`, `[pause]` and `[gasp]`.
+
+## Timestamps
+
+`timestamps: true` returns chunk and word timings in the `x-timestamps` header.
+The SDK parses it into `speech.timestamps`, which is `null` when the header is
+missing. It works on non-streaming requests.
+
+## Dialogue
+
+```ts
+const audio = await pd.speech.dialogue({
+  turns: [
+    { voice: "alania2-f1", style: "reception-smile", text: "Merhaba, hoş geldiniz!" },
+    { voice: "alania2-oncel", text: "Randevumu yarına alabilir miyiz?" },
+  ],
+});
+```
+
+Up to 64 turns and 10,000 characters. See
+[Text to speech](text-to-speech.md#dialogue).
+
+## LLM token streaming
+
+```ts
+for await (const token of llm.stream(prompt)) socket.textDelta(token);
+socket.textFlush();
+```
+
+The server speaks the buffered text at sentence boundaries. See
+[Streaming](streaming.md#llm-token-streaming).
+
+## Compressed streaming
+
+`speech.stream({ response_format: "mp3" })` used to fail with a 400. The API
+now encodes `mp3`, `opus`, `flac` and `aac` as it streams, and the SDK passes
+those bytes through unchanged.
+
+## Health
+
+`fetchAlaniaHealth()` returns the body as-is. Per-model entries now carry
+`state` where they used to carry `status`. The type has both, so read
+`state ?? status`.
+
+## Backward compatibility
+
+- Code that passes `model` explicitly behaves as before.
+- New fields and methods are additions.
+- `SpeechSocket` has two new methods. A hand-written object that implements
+  the interface needs `textDelta` and `textFlush`.
+
+## Verifying the upgrade
+
+```sh
+npm run typecheck
+npm test
+```
+
+---
+
+Source: https://groophylifefor.github.io/patientdesk-sdk/docs/0.2.3.md
+
+# Upgrading to 0.2.3
+
+This guide covers `patientdesk-sdk` `0.2.2` to `0.2.3`. The release has no
+breaking API change. It follows two PatientDesk changes: barge-in on the TTS
+WebSocket, and prepaid credit with a new `402` error.
+
+## At a glance
+
+- `speech.socket()` returns a new `cancel()` that stops the oldest unfinished
+  `speak` and keeps the connection open.
+- `speechEnd` carries `canceled: true` when a cancel stopped that `speak`.
+- `402 insufficient_balance` is never retried, and `PatientDeskError` has an
+  `isInsufficientBalance` getter.
+- `SpeechSocket.speak()` is typed as returning `Promise<void>`, which it already
+  did at runtime.
+
+## Barge-in
+
+When the caller talks over the agent, send one `cancel` for every `speak` that
+has no `speech_end` yet, then drop buffered audio until the next `speechStart`:
+
+```ts
+let unfinished = 0;
+const socket = pd.speech.socket({ speechEnd: () => unfinished-- });
+const say = (input: string) => {
+  unfinished++;
+  return socket.speak({ input });
+};
+
+// The caller started talking:
+for (let i = 0; i < unfinished; i++) socket.cancel();
+```
+
+A `speak` is charged once its `speech_start` is sent, even when a cancel cuts it
+short. One canceled while still queued is not charged. `speak()` and `cancel()`
+reach the server in call order. See [Streaming](streaming.md#barge-in).
+
+## Prepaid credit
+
+PatientDesk now draws usage from prepaid credit. When it runs out, Alania and
+Duyu requests return `402 insufficient_balance`. `antalia-mini` stays free.
+
+```ts
+try {
+  await pd.speech.create({ input: "Merhaba" });
+} catch (err) {
+  if (err instanceof PatientDeskError && err.isInsufficientBalance) {
+    // Add credit or turn on automatic top-up; retrying will not help.
+  }
+}
+```
+
+`429 quota_exceeded` is now a monthly ceiling against abuse rather than the
+billing limit. It is still never retried.
+
+## Backward compatibility
+
+- `cancel()` and `canceled` are additions. Code that does not use them behaves
+  as before.
+- Before 0.2.3, a `402` with a `Retry-After` header could be retried. It now
+  fails at once.
+
+## Verifying the upgrade
+
+```sh
+npm run typecheck
+npm test
+```
+
+---
+
+Source: https://groophylifefor.github.io/patientdesk-sdk/docs/0.2.2.md
+
+# Upgrading to 0.2.2
+
+This guide covers `patientdesk-sdk` `0.2.1` to `0.2.2`. The release has no
+breaking API or type change. It adds the streaming STT turn-taking knob that
+PatientDesk documented.
+
+## At a glance
+
+- `transcribeStream()` accepts a new `minSilenceMs` start option, sent as
+  `min_silence_ms` in the `start` frame.
+- It sets how many milliseconds of silence close a sentence, from 200 to 2000.
+  A value outside that range returns `bad_request`.
+- Omitting it keeps the server default, so existing code and types are
+  unchanged.
+
+## Turn taking
+
+A streaming `final` arrives after the server sees the configured silence. The
+default is about 500 ms. `minSilenceMs` changes it per connection:
+
+```ts
+const stream = pd.audio.transcribeStream(
+  { final: (text) => console.log(text) },
+  { sampleRate: 16000, eagerFinal: true, minSilenceMs: 450 },
+);
+```
+
+A shorter silence answers sooner but treats pauses inside a sentence as the
+end. PatientDesk reports that on Turkish speech, 250 ms split a sentence in the
+middle. For phone calls, start at 400–500 ms and measure on your own calls.
+
+`eagerFinal` starts its decode at a 400 ms pause, so a `minSilenceMs` of 400 or
+less gains nothing from it. See [Streaming](streaming.md) for the full option
+table.
+
+## Backward compatibility
+
+- `minSilenceMs` is optional and the SDK sets no default, so the request is
+  identical when it is omitted.
+- The SDK does not validate the range locally. A value outside 200–2000 is sent
+  as-is and the server answers `bad_request`.
+
+## Verifying the upgrade
+
+```sh
+npm run typecheck
+npm test
+```
+
+---
+
+Source: https://groophylifefor.github.io/patientdesk-sdk/docs/0.2.1.md
+
+# Upgrading to 0.2.1
+
+This guide covers `patientdesk-sdk` `0.2.0` to `0.2.1`. The release has no
+breaking API or type change. It tracks a change in PatientDesk's voice catalog.
+
+## At a glance
+
+- Alania-2 now ships 11 built-in voices. The nine named voices also accept
+  their bare name (`"nisa"`, `"öncel"` or `"oncel"`).
+- `alania2-m2` and `alania2-f2` were retired on 12 October 2026. Requests
+  naming them now get `400 unknown_voice`.
+- The `AlaniaVoice` type lists the current built-ins. Any string is still
+  accepted, so existing code keeps compiling.
+- The SDK defaults are unchanged: `alania-v1` + `alania`, or `alania2-f1` when
+  you pass `model: "alania-v2"` without a voice.
+
+## The new voice set
+
+| Voice | Note |
+| --- | --- |
+| `alania2-f1` | Female, Alania-2's default voice. |
+| `alania2-nisa` | Female, gentle and playful. |
+| `alania2-oncel` | Male, mature and reassuring. The default male voice. |
+| `alania2-m1` | Male. |
+| `alania2-emre` | Male, smooth and thoughtful. |
+| `alania2-fikri` | Male, clear and gentle. |
+| `alania2-sezgin` | Male, soft-spoken and breathy. |
+| `alania2-selin` | Female, relaxed and friendly. |
+| `alania2-lina` | Female, warm and calm. |
+| `alania2-melisa` | Female, bright and energetic. |
+| `alania2-nil` | Female, warm and enthusiastic. |
+
+The named voices are designed voices (no actor recordings), each speaking from
+its own fixed reference. They are not trained into the model, so with a style
+or an `instructions` they drift a little further from their own timbre than
+`alania2-f1` and `alania2-m1` do. See
+[Text to speech](text-to-speech.md) for the full set including `alania` and
+`antalia-mini`.
+
+## What to change
+
+Replace a retired voice with `alania2-f1`, `alania2-oncel` or another built-in:
+
+```ts
+// Before (now 400 unknown_voice)
+await pd.speech.create({ model: "alania-v2", voice: "alania2-m2", input: "Merhaba" });
+
+// After
+await pd.speech.create({ model: "alania-v2", voice: "alania2-oncel", input: "Merhaba" });
+```
+
+A voice name works in the same field:
+
+```ts
+await pd.speech.create({ model: "alania-v2", voice: "nisa", input: "Merhaba" });
+```
+
+## Backward compatibility
+
+- `voice` accepts any string, so code that names a retired voice still compiles
+  and sends the request as-is. The API answers `400 unknown_voice` right away.
+  The SDK does not retry `4xx` responses.
+- The SDK does not validate voice ids locally, so saved voices, clones and
+  designs are unaffected.
+- The default paths (`alania` for `alania-v1`, `alania2-f1` for `alania-v2`)
+  are untouched.
+
+## Verifying the upgrade
+
+```sh
+npm run typecheck
+npm test
+```
 
 ---
 
@@ -1382,210 +1754,6 @@ The live suite now also covers Alania-2 at 48 kHz, a ready style, the free
 `antalia-mini` billing zero characters, the TTS WebSocket, and the read-only
 catalog endpoints. If a request fails, check whether the message starts with
 `SDK FAULT` or `PATIENDESK API FAULT`. See [Testing](testing.md).
-
----
-
-Source: https://groophylifefor.github.io/patientdesk-sdk/docs/0.2.1.md
-
-# Upgrading to 0.2.1
-
-This guide covers `patientdesk-sdk` `0.2.0` to `0.2.1`. The release has no
-breaking API or type change. It tracks a change in PatientDesk's voice catalog.
-
-## At a glance
-
-- Alania-2 now ships 11 built-in voices. The nine named voices also accept
-  their bare name (`"nisa"`, `"öncel"` or `"oncel"`).
-- `alania2-m2` and `alania2-f2` were retired on 12 October 2026. Requests
-  naming them now get `400 unknown_voice`.
-- The `AlaniaVoice` type lists the current built-ins. Any string is still
-  accepted, so existing code keeps compiling.
-- The SDK defaults are unchanged: `alania-v1` + `alania`, or `alania2-f1` when
-  you pass `model: "alania-v2"` without a voice.
-
-## The new voice set
-
-| Voice | Note |
-| --- | --- |
-| `alania2-f1` | Female, Alania-2's default voice. |
-| `alania2-nisa` | Female, gentle and playful. |
-| `alania2-oncel` | Male, mature and reassuring. The default male voice. |
-| `alania2-m1` | Male. |
-| `alania2-emre` | Male, smooth and thoughtful. |
-| `alania2-fikri` | Male, clear and gentle. |
-| `alania2-sezgin` | Male, soft-spoken and breathy. |
-| `alania2-selin` | Female, relaxed and friendly. |
-| `alania2-lina` | Female, warm and calm. |
-| `alania2-melisa` | Female, bright and energetic. |
-| `alania2-nil` | Female, warm and enthusiastic. |
-
-The named voices are designed voices (no actor recordings), each speaking from
-its own fixed reference. They are not trained into the model, so with a style
-or an `instructions` they drift a little further from their own timbre than
-`alania2-f1` and `alania2-m1` do. See
-[Text to speech](text-to-speech.md) for the full set including `alania` and
-`antalia-mini`.
-
-## What to change
-
-Replace a retired voice with `alania2-f1`, `alania2-oncel` or another built-in:
-
-```ts
-// Before (now 400 unknown_voice)
-await pd.speech.create({ model: "alania-v2", voice: "alania2-m2", input: "Merhaba" });
-
-// After
-await pd.speech.create({ model: "alania-v2", voice: "alania2-oncel", input: "Merhaba" });
-```
-
-A voice name works in the same field:
-
-```ts
-await pd.speech.create({ model: "alania-v2", voice: "nisa", input: "Merhaba" });
-```
-
-## Backward compatibility
-
-- `voice` accepts any string, so code that names a retired voice still compiles
-  and sends the request as-is. The API answers `400 unknown_voice` right away.
-  The SDK does not retry `4xx` responses.
-- The SDK does not validate voice ids locally, so saved voices, clones and
-  designs are unaffected.
-- The default paths (`alania` for `alania-v1`, `alania2-f1` for `alania-v2`)
-  are untouched.
-
-## Verifying the upgrade
-
-```sh
-npm run typecheck
-npm test
-```
-
----
-
-Source: https://groophylifefor.github.io/patientdesk-sdk/docs/0.2.2.md
-
-# Upgrading to 0.2.2
-
-This guide covers `patientdesk-sdk` `0.2.1` to `0.2.2`. The release has no
-breaking API or type change. It adds the streaming STT turn-taking knob that
-PatientDesk documented.
-
-## At a glance
-
-- `transcribeStream()` accepts a new `minSilenceMs` start option, sent as
-  `min_silence_ms` in the `start` frame.
-- It sets how many milliseconds of silence close a sentence, from 200 to 2000.
-  A value outside that range returns `bad_request`.
-- Omitting it keeps the server default, so existing code and types are
-  unchanged.
-
-## Turn taking
-
-A streaming `final` arrives after the server sees the configured silence. The
-default is about 500 ms. `minSilenceMs` changes it per connection:
-
-```ts
-const stream = pd.audio.transcribeStream(
-  { final: (text) => console.log(text) },
-  { sampleRate: 16000, eagerFinal: true, minSilenceMs: 450 },
-);
-```
-
-A shorter silence answers sooner but treats pauses inside a sentence as the
-end. PatientDesk reports that on Turkish speech, 250 ms split a sentence in the
-middle. For phone calls, start at 400–500 ms and measure on your own calls.
-
-`eagerFinal` starts its decode at a 400 ms pause, so a `minSilenceMs` of 400 or
-less gains nothing from it. See [Streaming](streaming.md) for the full option
-table.
-
-## Backward compatibility
-
-- `minSilenceMs` is optional and the SDK sets no default, so the request is
-  identical when it is omitted.
-- The SDK does not validate the range locally. A value outside 200–2000 is sent
-  as-is and the server answers `bad_request`.
-
-## Verifying the upgrade
-
-```sh
-npm run typecheck
-npm test
-```
-
----
-
-Source: https://groophylifefor.github.io/patientdesk-sdk/docs/0.2.3.md
-
-# Upgrading to 0.2.3
-
-This guide covers `patientdesk-sdk` `0.2.2` to `0.2.3`. The release has no
-breaking API change. It follows two PatientDesk changes: barge-in on the TTS
-WebSocket, and prepaid credit with a new `402` error.
-
-## At a glance
-
-- `speech.socket()` returns a new `cancel()` that stops the oldest unfinished
-  `speak` and keeps the connection open.
-- `speechEnd` carries `canceled: true` when a cancel stopped that `speak`.
-- `402 insufficient_balance` is never retried, and `PatientDeskError` has an
-  `isInsufficientBalance` getter.
-- `SpeechSocket.speak()` is typed as returning `Promise<void>`, which it already
-  did at runtime.
-
-## Barge-in
-
-When the caller talks over the agent, send one `cancel` for every `speak` that
-has no `speech_end` yet, then drop buffered audio until the next `speechStart`:
-
-```ts
-let unfinished = 0;
-const socket = pd.speech.socket({ speechEnd: () => unfinished-- });
-const say = (input: string) => {
-  unfinished++;
-  return socket.speak({ input });
-};
-
-// The caller started talking:
-for (let i = 0; i < unfinished; i++) socket.cancel();
-```
-
-A `speak` is charged once its `speech_start` is sent, even when a cancel cuts it
-short. One canceled while still queued is not charged. `speak()` and `cancel()`
-reach the server in call order. See [Streaming](streaming.md#barge-in).
-
-## Prepaid credit
-
-PatientDesk now draws usage from prepaid credit. When it runs out, Alania and
-Duyu requests return `402 insufficient_balance`. `antalia-mini` stays free.
-
-```ts
-try {
-  await pd.speech.create({ input: "Merhaba" });
-} catch (err) {
-  if (err instanceof PatientDeskError && err.isInsufficientBalance) {
-    // Add credit or turn on automatic top-up; retrying will not help.
-  }
-}
-```
-
-`429 quota_exceeded` is now a monthly ceiling against abuse rather than the
-billing limit. It is still never retried.
-
-## Backward compatibility
-
-- `cancel()` and `canceled` are additions. Code that does not use them behaves
-  as before.
-- Before 0.2.3, a `402` with a `Retry-After` header could be retried. It now
-  fails at once.
-
-## Verifying the upgrade
-
-```sh
-npm run typecheck
-npm test
-```
 
 ---
 

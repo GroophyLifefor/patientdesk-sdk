@@ -219,8 +219,10 @@ test("the default voice follows namespaced and unknown models", async () => {
   const { pd, fetch } = sdk(() => audio());
   await pd.speech.create({ model: "patientdesk/alania-v2", input: "x" });
   await pd.speech.create({ model: "some-custom-model", input: "x" });
+  await pd.speech.create({ model: "patientdesk/alania-v1", input: "x" });
   assert.equal(JSON.parse(fetch.calls[0].init.body).voice, "alania2-f1");
-  assert.equal(JSON.parse(fetch.calls[1].init.body).voice, "alania");
+  assert.equal(JSON.parse(fetch.calls[1].init.body).voice, "alania2-f1");
+  assert.equal(JSON.parse(fetch.calls[2].init.body).voice, "alania");
 });
 
 // ------------------------------------------------------------ tts stream ----

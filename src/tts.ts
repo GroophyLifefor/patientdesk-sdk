@@ -2,7 +2,9 @@ import type { HttpCore } from "./client.js";
 import { PatientDeskError } from "./errors.js";
 import { toBase64, toUint8Array } from "./bytes.js";
 import type {
+  DialogueCreateParams,
   SpeechCreateParams,
+  TextDeltaOptions,
   SpeechResponse,
   SpeechSocket,
   SpeechSocketEvents,
@@ -25,16 +27,19 @@ export const MAX_INPUT_CHARS = 5_000;
 /** Voice samples for clone-on-request: 10 MB per the docs. */
 export const MAX_REFERENCE_BYTES = 10 * 1024 * 1024;
 
-const DEFAULT_MODEL = "alania-v1";
-const DEFAULT_VOICE = "alania";
+/** Dialogue limits from the PatientDesk docs. */
+export const MAX_DIALOGUE_TURNS = 64;
+export const MAX_DIALOGUE_CHARS = 10_000;
+
+const DEFAULT_MODEL = "alania-v2.5";
+const DEFAULT_VOICE = "alania2-f1";
 const STOP_TIMEOUT_MS = 5_000;
 const WAV_HEADER_BYTES = 44;
 
-/** The API's default voice for a model; the SDK's own default stays Alania-1. */
+/** The API's default voice for a model: `alania2-f1` except on Alania-1 and Antalia-2 Mini. */
 function defaultVoiceFor(model: string): string {
-  if (model === "alania-v1") return DEFAULT_VOICE;
-  if (model === "antalia-mini") return "antalia-mini";
-  if (model === "alania-v2" || model === "alania2" || model.endsWith("/alania-v2")) return "alania2-f1";
+  if (model === "alania-v1" || model.endsWith("/alania-v1")) return "alania";
+  if (model === "antalia-mini" || model.endsWith("/antalia-mini")) return "antalia-mini";
   return DEFAULT_VOICE;
 }
 
@@ -52,26 +57,30 @@ export class SpeechApi {
   /** POST /audio/speech and return the audio response. */
   async create(params: SpeechCreateParams): Promise<SpeechResponse> {
     const response = await this.createRaw(params);
-    const rawContentType = response.headers.get("content-type");
-    const contentType =
-      rawContentType?.split(";")[0]?.trim() ||
-      CONTENT_TYPE[params.response_format ?? "wav"] ||
-      "application/octet-stream";
+    return toSpeechResponse(response, params.response_format);
+  }
 
-    return {
-      response,
-      contentType,
-      disclosure: response.headers.get("x-disclosure"),
-      requestId: response.headers.get("x-request-id"),
-      model: response.headers.get("x-model"),
-      characters: numberHeader(response, "x-characters"),
-      audioSeconds: numberHeader(response, "x-audio-seconds"),
-      queueWaitMs: numberHeader(response, "x-queue-wait-ms"),
-      sampleRate: rateFromContentType(rawContentType),
-      arrayBuffer: () => response.arrayBuffer(),
-      blob: async () => new Blob([await response.arrayBuffer()], { type: contentType }),
-      stream: () => response.body,
-    };
+  /**
+   * POST /audio/dialogue: a multi-speaker conversation in one request, with
+   * natural pauses between speakers. Up to 64 turns and 10,000 characters.
+   *
+   * ```ts
+   * const audio = await pd.speech.dialogue({
+   *   turns: [
+   *     { voice: "alania2-f1", style: "reception-smile", text: "Merhaba, hoş geldiniz!" },
+   *     { voice: "alania2-oncel", text: "Randevumu yarına alabilir miyiz?" },
+   *   ],
+   * });
+   * ```
+   */
+  async dialogue(params: DialogueCreateParams): Promise<SpeechResponse> {
+    const body = buildDialogueBody(params);
+    const response = await this.core.request("/audio/dialogue", {
+      method: "POST",
+      headers: this.core.headers(),
+      body: JSON.stringify(body),
+    });
+    return toSpeechResponse(response, params.response_format);
   }
 
   /**
@@ -266,6 +275,11 @@ export class SpeechApi {
     // file). Chain every outgoing message so `speak`/`cancel` reach the server
     // in call order: a `cancel` ends the oldest unfinished `speak`.
     let outgoing: Promise<void> = Promise.resolve();
+    const enqueue = (sendIt: () => void): Promise<void> => {
+      const step = outgoing.then(sendIt);
+      outgoing = step.catch(() => undefined);
+      return step;
+    };
 
     return {
       speak: (params: SpeechCreateParams): Promise<void> => {
@@ -277,11 +291,21 @@ export class SpeechApi {
         outgoing = step.catch(() => undefined);
         return step;
       },
-      cancel: (): Promise<void> => {
-        const step = outgoing.then(() => send(JSON.stringify({ type: "cancel" })));
-        outgoing = step.catch(() => undefined);
-        return step;
+      cancel: (): Promise<void> => enqueue(() => send(JSON.stringify({ type: "cancel" }))),
+      textDelta: (text: string, deltaOptions: TextDeltaOptions = {}): Promise<void> => {
+        if (typeof text !== "string") return Promise.reject(new TypeError("`text` must be a string."));
+        return enqueue(() =>
+          send(
+            JSON.stringify({
+              type: "text_delta",
+              text,
+              ...(deltaOptions.voice !== undefined ? { voice: deltaOptions.voice } : {}),
+              ...deltaOptions.extra,
+            }),
+          ),
+        );
       },
+      textFlush: (): Promise<void> => enqueue(() => send(JSON.stringify({ type: "text_flush" }))),
       stop() {
         try {
           if (socket.readyState === 1) socket.send(JSON.stringify({ type: "stop" }));
@@ -343,8 +367,84 @@ export class SpeechApi {
       ...(params.pronunciations !== undefined ? { pronunciations: params.pronunciations } : {}),
       ...(params.cfg !== undefined ? { cfg: params.cfg } : {}),
       ...(params.top_p !== undefined ? { top_p: params.top_p } : {}),
+      ...(params.speed !== undefined ? { speed: params.speed } : {}),
+      ...(params.style_strength !== undefined ? { style_strength: params.style_strength } : {}),
+      ...(params.timestamps !== undefined ? { timestamps: params.timestamps } : {}),
       ...params.extra,
     };
+  }
+}
+
+/** Wrap an audio `Response` with its headers read out. */
+function toSpeechResponse(response: Response, format: TtsFormat | undefined): SpeechResponse {
+  const rawContentType = response.headers.get("content-type");
+  const contentType =
+    rawContentType?.split(";")[0]?.trim() || CONTENT_TYPE[format ?? "wav"] || "application/octet-stream";
+
+  return {
+    response,
+    contentType,
+    disclosure: response.headers.get("x-disclosure"),
+    requestId: response.headers.get("x-request-id"),
+    model: response.headers.get("x-model"),
+    characters: numberHeader(response, "x-characters"),
+    audioSeconds: numberHeader(response, "x-audio-seconds"),
+    queueWaitMs: numberHeader(response, "x-queue-wait-ms"),
+    sampleRate: rateFromContentType(rawContentType),
+    modelRelease: response.headers.get("x-model-release"),
+    timestamps: jsonHeader(response, "x-timestamps"),
+    arrayBuffer: () => response.arrayBuffer(),
+    blob: async () => new Blob([await response.arrayBuffer()], { type: contentType }),
+    stream: () => response.body,
+  };
+}
+
+/** Validate a dialogue request and build its JSON body. */
+function buildDialogueBody(params: DialogueCreateParams): Record<string, unknown> {
+  const turns = params?.turns;
+  if (!Array.isArray(turns) || turns.length === 0) {
+    throw new TypeError("`turns` must be a non-empty array.");
+  }
+  if (turns.length > MAX_DIALOGUE_TURNS) {
+    throw new RangeError(`\`turns\` has ${turns.length} entries; a dialogue takes at most ${MAX_DIALOGUE_TURNS}.`);
+  }
+  let total = 0;
+  const body = turns.map((turn, index) => {
+    if (typeof turn?.text !== "string" || !turn.text.trim()) {
+      throw new TypeError(`\`turns[${index}].text\` must be a non-empty string.`);
+    }
+    total += turn.text.length;
+    return {
+      text: turn.text,
+      ...(turn.voice !== undefined ? { voice: turn.voice } : {}),
+      ...(turn.style !== undefined ? { style: turn.style } : {}),
+      ...(turn.instructions !== undefined ? { instructions: turn.instructions } : {}),
+      ...(turn.speed !== undefined ? { speed: turn.speed } : {}),
+      ...(turn.pause_after_ms !== undefined ? { pause_after_ms: turn.pause_after_ms } : {}),
+      ...turn.extra,
+    };
+  });
+  if (total > MAX_DIALOGUE_CHARS) {
+    throw new RangeError(`The dialogue has ${total} characters of text; the maximum is ${MAX_DIALOGUE_CHARS}.`);
+  }
+  return {
+    model: params.model ?? DEFAULT_MODEL,
+    turns: body,
+    response_format: params.response_format ?? "wav",
+    ...(params.pause_ms !== undefined ? { pause_ms: params.pause_ms } : {}),
+    ...(params.sample_rate !== undefined ? { sample_rate: params.sample_rate } : {}),
+    ...(params.timestamps !== undefined ? { timestamps: params.timestamps } : {}),
+    ...params.extra,
+  };
+}
+
+function jsonHeader(response: Response, name: string): unknown {
+  const value = response.headers.get(name);
+  if (value === null) return null;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
   }
 }
 

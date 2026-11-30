@@ -73,8 +73,8 @@ if (args.stream) {
     console.error("      Install it: winget install Gyan.FFmpeg, brew install ffmpeg, or apt install ffmpeg.");
     process.exit(1);
   }
-  // Alania samples at 48 kHz (alania-v2, antalia-mini) or 24 kHz (alania-v1).
-  const sampleRate = args.model === "alania-v1" || (!args.model && !args.telephone) ? 24000 : 48000;
+  // Alania samples at 48 kHz (alania-v2.5, alania-v2, antalia-mini) or 24 kHz (alania-v1).
+  const sampleRate = args.model === "alania-v1" ? 24000 : 48000;
   const chunks = pd.speech.stream({ ...speechParams, response_format: args.format });
   await playPcmStream(chunks, { sampleRate, channels: 1 });
 } else {
