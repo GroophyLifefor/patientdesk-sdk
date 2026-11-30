@@ -16,7 +16,7 @@ headers: {
 Authorization: `Bearer ${process.env.PATIENTDESK_API_KEY}`,
 "Content-Type": "application/json",
 },
-body: JSON.stringify({ model: "alania-v2", voice, input: text, stream: true }),
+body: JSON.stringify({ model: "alania-v2.5", voice, input: text, stream: true }),
 });
 if (!upstream.ok) return new Response(await upstream.text(), { status: upstream.status });
 // Pass the stream straight through: the first audio reaches the browser
@@ -26,7 +26,7 @@ headers: { "Content-Type": upstream.headers.get("content-type") ?? "audio/wav" }
 });
 }
 ## 2 · Tarayıcıda çalmak
-Yanıt 44 baytlık bir WAV başlığıyla başlar; örnekleme hızı başlığın 24. baytındadır (Alania-2’de 48.000). Sonrası ham PCM16’dır. Ağ parçaları bir örneği ortadan bölebilir, bu yüzden tek kalan bayt bir sonraki parçaya taşınır.
+Yanıt 44 baytlık bir WAV başlığıyla başlar; örnekleme hızı başlığın 24. baytındadır (Alania-2.5 ve Alania-2’de 48.000). Sonrası ham PCM16’dır. Ağ parçaları bir örneği ortadan bölebilir, bu yüzden tek kalan bayt bir sonraki parçaya taşınır.
 speak.js
 // speak.js — call it from a click: browsers only start audio after a user gesture.
 export async function speak(text) {

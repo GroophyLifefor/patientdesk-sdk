@@ -5,14 +5,14 @@ Birkaç dakikada ilk sesi üretin ve ilk kaydı yazıya dökün.
 - Bir kaydı Duyu’ya gönderin; metni geri alın.
 ## 1 · Seslendirin
 POSThttps://voice.patientdesk.ai/v1/audio/speech Deneyin
-model alanını yazmazsanız istek Alania-2’ye gider ve alania2-f1 sesiyle konuşur. Yanıt 48 kHz mono bir WAV dosyasıdır. Python örneği OpenAI SDK’sını kullanır; base_url değiştirmek yeterlidir.
+model alanını yazmazsanız istek varsayılan model olan Alania-2.5’e gider ve alania2-f1 sesiyle konuşur. Yanıt 48 kHz mono bir WAV dosyasıdır. Python örneği OpenAI SDK’sını kullanır; base_url değiştirmek yeterlidir.
 curl https://voice.patientdesk.ai/v1/audio/speech \
 -H "Authorization: Bearer pd_live_..." \
 -H "Content-Type: application/json" \
--d '{ "model": "alania-v2", "input": "Merhaba, randevunuz onaylandı.", "voice": "alania2-f1" }' \
+-d '{ "model": "alania-v2.5", "input": "Merhaba, randevunuz onaylandı.", "voice": "alania2-f1" }' \
 --output merhaba.wav # audio/wav, 48 kHz mono
-### Alania-1 ile
-Eski model alania-v1 olarak çalışmaya devam ediyor: 24 kHz, tek ses (alania), üslup, tasarım ve klonlama alanları yok.
+### Alania-2 ve Alania-1 ile
+Önceki sürümler çalışmaya devam eder: model: "alania-v2" (488M, 48 kHz; profesyonel LoRA klonları için) ve model: "alania-v1" (eski sürüm: 24 kHz, tek ses alania, üslup, tasarım ve klonlama alanları yok).
 curl https://voice.patientdesk.ai/v1/audio/speech \
 -H "Authorization: Bearer pd_live_..." \
 -H "Content-Type: application/json" \

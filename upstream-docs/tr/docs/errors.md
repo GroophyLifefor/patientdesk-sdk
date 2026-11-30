@@ -41,14 +41,14 @@ raise RuntimeError("still failing after retries")
 ## Alania
 Durum | code | Anlamı |
 400 | input_too_long | input 5.000 karakteri aşıyor. |
-400 | unknown_model | model tanınmıyor. Geçerli: alania-v2, alania-v1. |
+400 | unknown_model | model tanınmıyor. Geçerli: alania-v2.5, alania-v2, alania-v1, antalia-mini. |
 400 | unknown_voice | Ses bu modelde yok; mesaj geçerli sesleri listeler. |
 400 | conflicting_fields | Birlikte kullanılamayan alanlar: voice_description ile instructions, style ya da reference_audio; style ile instructions; instructions ile baştaki (…). |
 400 | unknown_styleinvalid_style | style hazır stillerden biri değil; mesaj geçerli kimlikleri listeler (GET /v1/styles). |
 400 | seed_required | Tasarlanan bir ses seed olmadan kaydedilmek istendi. |
 422 | design_unusable | Kaydedilmek istenen tasarım temiz üretilemedi (talimatı okudu ya da metni bozdu); başka bir tohumla deneyin. |
 400 | consent_required | reference_audio ya da POST /v1/voices ile kayıt gönderildi ama consent: true yok. |
-400 | unsupported_field | Alania-2 alanı alania-v1 ile gönderildi. |
+400 | unsupported_field | Seçilen modelin desteklemediği bir alan gönderildi (ör. alania-v1 ile üslup/klonlama ya da alania-v2 ile speed). |
 400 | invalid_instructionsinvalid_voice_description | 200 karakteri aşıyor, metin değil ya da parantez içeriyor. |
 400 | invalid_referencereference_too_shortreference_too_longreference_too_large | Klonlama kaydı (istekte ya da POST /v1/voices ile) çözülemedi, 3–30 saniye dışında ya da 10 MB’tan büyük. |
 403 | account_required | Ses ya da söyleniş kaydetmek bir hesap API anahtarı ister; demo oturumu kaydedemez. |
@@ -90,11 +90,12 @@ JSON
 {
 "status": "ok",
 "service": "tts",
-"model": "alania-v2",
+"model": "alania-v2.5",
 "models": {
-"alania-v1": { "status": "ok", "sample_rate": 24000, "default": false },
-"alania-v2": { "status": "ok", "sample_rate": 48000, "default": true },
-"antalia-mini": { "status": "ok", "sample_rate": 48000, "default": false }
+"alania-v1": { "state": "ok", "sample_rate": 24000, "default": false },
+"alania-v2": { "state": "ok", "sample_rate": 48000, "default": false },
+"alania-v2.5": { "state": "ok", "sample_rate": 48000, "default": true },
+"antalia-mini": { "state": "ok", "sample_rate": 48000, "default": false }
 },
 "limits_degraded": false
 }

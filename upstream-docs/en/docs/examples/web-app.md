@@ -16,7 +16,7 @@ headers: {
 Authorization: `Bearer ${process.env.PATIENTDESK_API_KEY}`,
 "Content-Type": "application/json",
 },
-body: JSON.stringify({ model: "alania-v2", voice, input: text, stream: true }),
+body: JSON.stringify({ model: "alania-v2.5", voice, input: text, stream: true }),
 });
 if (!upstream.ok) return new Response(await upstream.text(), { status: upstream.status });
 // Pass the stream straight through: the first audio reaches the browser
@@ -26,7 +26,7 @@ headers: { "Content-Type": upstream.headers.get("content-type") ?? "audio/wav" }
 });
 }
 ## 2 · Playing in the browser
-The response starts with a 44-byte WAV header; the sample rate is at byte 24 (48,000 on Alania-2). After that it is raw PCM16. Network chunks can split a sample, so a leftover byte is carried over to the next chunk.
+The response starts with a 44-byte WAV header; the sample rate is at byte 24 (48,000 on Alania-2.5 and Alania-2). After that it is raw PCM16. Network chunks can split a sample, so a leftover byte is carried over to the next chunk.
 speak.js
 // speak.js — call it from a click: browsers only start audio after a user gesture.
 export async function speak(text) {

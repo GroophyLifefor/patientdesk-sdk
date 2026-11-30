@@ -47,7 +47,7 @@ POST /v1/voice-tunings/{id}/verify | Multipart file: canlı okuma (3–20 sn). E
 GET /v1/voice-tunings | Hesabın eğitimleri, {"object": "list", "data": [...]}. |
 GET /v1/voice-tunings/{id} | Tek bir eğitim. |
 DELETE /v1/voice-tunings/{id} | Süren eğitimi iptal eder ya da biteni kaldırır; kayıtlarını siler. Üretilen ses kalır. |
-Hazır olduğunda voice_id ile konuşun: voice alanına bu kimliği yazmanız yeterli, istek değişmez. GET /v1/voices profesyonel sesleri "tuned": true ile listeler.
+Hazır olduğunda voice_id ile konuşun: voice alanına bu kimliği yazmanız yeterli. Profesyonel LoRA sesleri şu an model: "alania-v2" üzerinde çalışır (anlık klonlar ve kayıtlı tasarımlar varsayılan alania-v2.5 ile çalışır). GET /v1/voices profesyonel sesleri "tuned": true ile listeler.
 code | Anlamı |
 account_required | Bir hesap gerekir; demo erişimiyle kullanılamaz (403). |
 consent_required | consent: true ya da biometric_consent: true gönderilmedi. |

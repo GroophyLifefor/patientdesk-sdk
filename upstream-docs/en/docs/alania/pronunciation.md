@@ -1,6 +1,6 @@
 # Pronunciation dictionary
 Alania reads Turkish spelling. Tell it how to say brand names and foreign words once, on your account, or for a single request with the pronunciations field.
-Alania-2 reads text the way it is spelled in Turkish, so English words and brand names are respelled the Turkish way before they are spoken: PatientDesk becomes “Peyşınt Desk”, ChatGPT “Çet Ci Pi Ti”. A reviewed list of common names and an automatic respeller already run on the server. Words that are yours, such as your clinic's name, doctors' names or drug brands, you add to the pronunciation dictionary.
+Alania-2.5 is natively bilingual and pronounces common English words in Turkish sentences naturally (iPhone, Instagram, API). Whenever you want exact control over a clinic name, doctor's name, drug brand or acronym, add it to the pronunciation dictionary (PatientDesk → “Peyşınt Desk”, Ozempic → “Ozempik”). On Alania-2, foreign words are respelled into Turkish spelling; the dictionary works identically on both models.
 term | say_as |
 PatientDesk | Peyşınt Desk |
 Ozempic | Ozempik |
@@ -64,7 +64,7 @@ curl https://voice.patientdesk.ai/v1/audio/speech \
 --output hosgeldiniz.wav \
 --data-binary @- <<'JSON'
 {
-"model": "alania-v2",
+"model": "alania-v2.5",
 "voice": "alania2-f1",
 "input": "PatientDesk'e hoş geldiniz. Ozempic kullanıyorsanız lütfen belirtin.",
 "pronunciations": { "PatientDesk": "Peyşınt Desk", "Ozempic": "Ozempik" }

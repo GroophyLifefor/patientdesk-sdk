@@ -6,7 +6,7 @@ Hızlı başlangıçParametre referansı
 curl https://voice.patientdesk.ai/v1/audio/speech \
 -H "Authorization: Bearer pd_live_..." \
 -H "Content-Type: application/json" \
--d '{ "model": "alania-v2",
+-d '{ "model": "alania-v2.5",
 "voice": "alania2-f1",
 "input": "Talebinizi ilgili ekibe aktardım, sonucu size kısa mesajla ileteceğiz." }' \
 --output talep.wav
@@ -16,16 +16,16 @@ Sonuç: talep.wav
 Her ürünün rehberleri ve referansı.
 Metinden sese
 Alania
-Yerleşik sesler, üslup talimatı, tarifle ses tasarımı, izinli klonlama. 48 kHz, üretildikçe akar.
+Alania-2.5 (2.3B): 11 yerleşik ses, doğrudan Türkçe üslup, sürekli hız ayarı, çift dilli TR+EN, tarifle tasarım, klonlama ve diyalog. 48 kHz, tüm biçimlerde akış.
 - Genel bakış ve sesler
-- Konuşma üslubuÖnizleme
-- Ses tasarımıÖnizleme
+- Konuşma üslubu
+- Ses tasarımı
 - Ses klonlamaBeta
 - Profesyonel klonBeta
 - Söyleniş sözlüğü
-- Akış
+- Akış ve diyalog
 - Parametre referansı
-- Alania-1’den geçiş
+- Alania-2.5’e geçiş
 Sesten metne
 Duyu
 Dosya transkripsiyonu ve canlı akış. OpenAI Whisper istemcileriyle uyumlu; sözcük zamanları, SRT ve VTT.
@@ -34,7 +34,7 @@ Dosya transkripsiyonu ve canlı akış. OpenAI Whisper istemcileriyle uyumlu; s�
 - Çıktı biçimleri
 ## Modeller
 model alanına yazdığınız kimlikler.
-alania-v2VarsayılanMetinden sese. Yerleşik sesler, üslup, tasarım, klonlama.48 kHzantalia-miniÜcretsizAçık kaynak Antalia-2 Mini. Tek ses, kotadan düşmez.48 kHzalania-v1Eski sürümİlk Alania. Tek ses, ek alan yok.24 kHzduyu-1STTSesten metne: dosya ve canlı akış.REST · WebSocket
+alania-v2.5Varsayılan2.3B metinden sese. Doğrudan Türkçe üslup, hız kontrolü, çift dilli TR+EN, diyalog.48 kHzalania-v2Önceki488M metinden sese. 11 ses, üslup, tasarım, profesyonel LoRA klonlar.48 kHzantalia-miniÜcretsizAçık kaynak Antalia-2 Mini. Tek ses, kotadan düşmez.48 kHzalania-v1Eski sürümİlk Alania. Tek ses, ek alan yok.24 kHzduyu-1STTSesten metne: dosya ve canlı akış.REST · WebSocket
 ## Örnekler
 Kopyalayıp çalıştırabileceğiniz uçtan uca projeler.
 Web uygulamasında sesAnahtarınız sunucuda kalsın: küçük bir uç nokta isteği Alania’ya iletir ve sesi akış hâlinde geri verir; tarayıcı ilk parçayla çalmaya başlar.Twilio ile telefon hattıBir aramayı açın, arayanı Duyu ile canlı yazıya dökün ve Alania’nın sesiyle yanıt verin. Ses iki yönde de 8 kHz μ-law kalır; yeniden örnekleme yok.Tarayıcıda canlı altyazıMikrofonu Duyu’ya akıtın ve sözcükleri söylendikçe gösterin: konuşurken partial taslaklar, durunca kesinleşmiş bir final satırı.Uzun bir metni seslendirmekBir makaleyi ya da kitap bölümünü tek bir ses dosyasına çevirin: metni 5.000 karakterlik parçalara bölün, ham PCM isteyin ve tek bir WAV yazın.Videoya altyazıSes kanalını ffmpeg ile çıkarın, Duyu’dan srt isteyin ve altyazıyı videoya ekleyin.

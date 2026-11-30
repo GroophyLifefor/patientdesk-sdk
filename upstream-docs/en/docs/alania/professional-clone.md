@@ -47,7 +47,7 @@ POST /v1/voice-tunings/{id}/verify | Multipart file: the live reading (3–20 s)
 GET /v1/voice-tunings | The account's trainings, {"object": "list", "data": [...]}. |
 GET /v1/voice-tunings/{id} | One training. |
 DELETE /v1/voice-tunings/{id} | Cancels a training in progress or removes a finished one, deleting its recordings. The voice it made stays. |
-When it is ready, speak with voice_id: put this id in voice, and nothing else in the request changes. GET /v1/voices lists professional voices with "tuned": true.
+When it is ready, speak with voice_id: put this id in voice. LoRA-tuned professional voices currently run on model: "alania-v2" (instant clones and saved designs run natively on the default alania-v2.5). GET /v1/voices lists professional voices with "tuned": true.
 code | Meaning |
 account_required | An account is needed; not available with demo access (403). |
 consent_required | consent: true or biometric_consent: true was not sent. |

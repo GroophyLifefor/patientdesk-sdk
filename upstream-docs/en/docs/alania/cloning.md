@@ -1,5 +1,5 @@
 # Voice cloningBeta
-Make a voice from a 3–30 second recording: save it once and use it by its id, or send the recording with each request. Alania-2 reads the text in that voice. The voice comes from the audio alone; no transcript is needed. You state the speaker's consent with consent: true.
+Make a voice from a 3–30 second recording: save it once and use it by its id, or send the recording with each request. Alania-2.5 reads the text in that voice. The voice comes from the audio alone; no transcript is needed. You state the speaker's consent with consent: true.
 ## Saved voices
 If you use the same voice often, save it once. The recording and the consent are kept on your account, and later requests send only the voice's id. Requests get smaller and start sooner.
 ### Create a voice
@@ -40,7 +40,7 @@ Put the voice's id in voice. No reference_audio or consent is needed: the server
 curl https://voice.patientdesk.ai/v1/audio/speech \
 -H "Authorization: Bearer pd_live_..." \
 -H "Content-Type: application/json" \
--d '{ "model": "alania-v2",
+-d '{ "model": "alania-v2.5",
 "voice": "6f1c2a9e-4b7d-4e2a-9c51-3d8f0b2e7a14",
 "input": "Bu ses, konuşanın izniyle kaydedilen kısa bir örnekten üretildi." }' \
 --output klon.wav
@@ -58,8 +58,8 @@ Responses
 "data": [
 {
 "id": "alania2-f1", "name": "Alania F1", "gender": "female", "language": "tr-TR",
-"model": "alania-v2", "sample_rate": 48000, "default": true,
-"f0_band_hz": [199.5538, 238.605]
+"model": "alania-v2.5", "sample_rate": 48000, "default": true,
+"f0_band_hz": [184.7, 244.7]
 },
 …,
 {
@@ -80,7 +80,7 @@ consentbooleanrequired
 Must be true: states that the person in the recording agreed to have their voice reproduced.
 curl https://voice.patientdesk.ai/v1/audio/speech \
 -H "Authorization: Bearer pd_live_..." \
--F model=alania-v2 \
+-F model=alania-v2.5 \
 -F input="Bu ses, konuşanın izniyle kaydedilen kısa bir örnekten üretildi." \
 -F reference_audio=@ornek.wav \
 -F reference_text="Kayıtta söylenen cümlenin tam metni." \

@@ -1,7 +1,7 @@
 # Pricing
 Alania is billed per character and Duyu per audio hour, from prepaid credit. Antalia-2 Mini is free. Prices exclude VAT.
 Product | Unit | Price | What counts |
-Alania (alania-v2, alania-v1) | 1,000 characters | $0.015 · ₺0,75 | Characters of input; in the x-characters header |
+Alania (alania-v2.5, alania-v2, alania-v1) | 1,000 characters | $0.015 · ₺0,75 | Characters of input; in the x-characters header |
 Duyu · files | audio hour | $0.125 · ₺6 | Length of the audio (duration) |
 Duyu · live | audio hour | $0.225 · ₺11 | Length of the stream (stopped.audio_s) |
 Antalia-2 Mini (antalia-mini) | – | Free | Not charged |

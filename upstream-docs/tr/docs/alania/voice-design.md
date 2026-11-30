@@ -1,26 +1,26 @@
-# Ses tasarımıÖnizleme
-voice_description ile bir sesi sözle tarif edin; Alania-2 bu istek için yeni bir ses oluşturur. Kayıt gerekmez.
+# Ses tasarımı
+voice_description ile bir sesi doğrudan Türkçe ya da İngilizce tarif edin; Alania-2.5 bu istek için yeni bir ses oluşturur. Kayıt gerekmez.
 curl https://voice.patientdesk.ai/v1/audio/speech \
 -H "Authorization: Bearer pd_live_..." \
 -H "Content-Type: application/json" \
--d '{ "model": "alania-v2",
+-d '{ "model": "alania-v2.5",
 "input": "Merhaba, siparişiniz yarın öğleden önce teslim edilecek.",
-"voice_description": "A young man with a clear, energetic voice",
+"voice_description": "Otuzlu yaşlarda, net ve enerjik bir erkek sesi.",
 "seed": 42 }' \
 --output tasarim.wav
 Tasarlanan bir ses
 -
 ## Tarif yazmak
 - Yaş, cinsiyet, tını, hız ve enerjiyi birkaç kelimeyle anlatın.
-- Türkçe ya da İngilizce yazabilirsiniz. İngilizce olmayan bir tarif modele gitmeden önce İngilizceye çevrilir.
+- Alania-2.5’te Türkçe ya da İngilizce doğrudan yazabilirsiniz (çeviriye gitmez). Önceki alania-v2 modeli İngilizce olmayan tarifleri İngilizceye çevirir.
 - En fazla 200 karakter. Parantez içeremez.
-- Örnekler: A young man with a clear, energetic voice · A calm middle-aged woman with a warm, low voice · tok sesli, yetmişlerinde bir dede.
+- Örnekler: Otuzlu yaşlarda, net ve enerjik bir erkek sesi. · Kırklı yaşlarda, sıcak ve tok bir kadın sesi. · A calm middle-aged woman with a warm, low voice.
 ## Kurallar
 - voice_description gönderildiğinde voice yok sayılır. OpenAI SDK’ları voice alanını her zaman gönderdiği için bu bilinçli bir tercihtir.
 - instructions ya da reference_audio ile birlikte kullanılamaz (conflicting_fields).
 - Tasarlanan ses kendiliğinden kaydedilmez; beğendiğinizi kaydedebilirsiniz. Uzun bir metnin tüm parçaları aynı sesle okunur.
 - Aynı sonucu yeniden almak için seed gönderin: aynı seed, aynı tarif ve aynı metin aynı sesi verir.
-- Varsayılan cfg tasarımda 3.0’dır (diğer modlarda 2.0); daha yüksek değer sesi tarife daha sıkı bağlar.
+- Varsayılan cfg tasarımda Alania-2.5 için 2.5, Alania-2 için 3.0’dır (diğer modlarda 2.0); daha yüksek değer sesi tarife daha sıkı bağlar.
 ## Tasarlanan sesi kaydetmek
 Beğendiğiniz bir tasarımı hesabınıza kaydedin; sonra her istekte yalnızca kimliğini voice alanına yazarsınız, kayıtlı bir klon gibi. POST /v1/voices uç noktasına tasarım isteğinin kendisini (voice_description, seed, input) ve bir ad gönderin. Sunucu tasarımın ilk cümlesini aynı tohumla yeniden üretir, Duyu ile dinleyip denetler ve sesin kaydı olarak saklar.
 POSThttps://voice.patientdesk.ai/v1/voices
@@ -43,8 +43,8 @@ curl
 curl https://voice.patientdesk.ai/v1/audio/speech \
 -H "Authorization: Bearer pd_live_..." \
 -H "Content-Type: application/json" \
--d '{ "model": "alania-v2",
-"voice_description": "A warm, middle-aged woman with a low voice",
+-d '{ "model": "alania-v2.5",
+"voice_description": "Kırklı yaşlarda, sıcak ve tok bir kadın sesi.",
 "seed": 4242,
 "input": "Merhaba, randevunuzu yarın saat on dörde aldım." }' \
 --output tasarim.wav
@@ -53,7 +53,7 @@ curl https://voice.patientdesk.ai/v1/voices \
 -H "Authorization: Bearer pd_live_..." \
 -H "Content-Type: application/json" \
 -d '{ "name": "Danışman",
-"voice_description": "A warm, middle-aged woman with a low voice",
+"voice_description": "Kırklı yaşlarda, sıcak ve tok bir kadın sesi.",
 "seed": 4242,
 "input": "Merhaba, randevunuzu yarın saat on dörde aldım." }'
 Yanıt
@@ -69,7 +69,7 @@ content-type: application/json
 "kind": "custom",
 "tuned": false,
 "source": "design",
-"voice_description": "A warm, middle-aged woman with a low voice",
+"voice_description": "Kırklı yaşlarda, sıcak ve tok bir kadın sesi.",
 "warnings": [],
 "quality": { "checked": true, "cer": 0.0 }
 }

@@ -1,5 +1,5 @@
 # Ses klonlamaBeta
-3–30 saniyelik bir kayıttan bir ses oluşturun: bir kez kaydedip kimliğiyle kullanın ya da kaydı her istekle gönderin. Alania-2 metni o sesle okur. Ses yalnızca kayıttan alınır; kaydın metni gerekmez. Konuşanın rızası consent: true ile beyan edilir.
+3–30 saniyelik bir kayıttan bir ses oluşturun: bir kez kaydedip kimliğiyle kullanın ya da kaydı her istekle gönderin. Alania-2.5 metni o sesle okur. Ses yalnızca kayıttan alınır; kaydın metni gerekmez. Konuşanın rızası consent: true ile beyan edilir.
 ## Kaydedilmiş sesler
 Aynı sesi sık kullanıyorsanız bir kez kaydedin. Kayıt ve rıza beyanı hesabınızda saklanır; sonraki isteklerde yalnızca sesin kimliğini gönderirsiniz. İstek küçülür ve daha çabuk başlar.
 ### Ses oluşturmak
@@ -40,7 +40,7 @@ voice alanına sesin kimliğini yazın. reference_audio ve consent gerekmez: sun
 curl https://voice.patientdesk.ai/v1/audio/speech \
 -H "Authorization: Bearer pd_live_..." \
 -H "Content-Type: application/json" \
--d '{ "model": "alania-v2",
+-d '{ "model": "alania-v2.5",
 "voice": "6f1c2a9e-4b7d-4e2a-9c51-3d8f0b2e7a14",
 "input": "Bu ses, konuşanın izniyle kaydedilen kısa bir örnekten üretildi." }' \
 --output klon.wav
@@ -58,8 +58,8 @@ Yanıtlar
 "data": [
 {
 "id": "alania2-f1", "name": "Alania F1", "gender": "female", "language": "tr-TR",
-"model": "alania-v2", "sample_rate": 48000, "default": true,
-"f0_band_hz": [199.5538, 238.605]
+"model": "alania-v2.5", "sample_rate": 48000, "default": true,
+"f0_band_hz": [184.7, 244.7]
 },
 …,
 {
@@ -80,7 +80,7 @@ consentbooleanzorunlu
 true olmalı: kayıttaki kişinin sesinin bu şekilde kullanılmasına izin verdiğini beyan eder.
 curl https://voice.patientdesk.ai/v1/audio/speech \
 -H "Authorization: Bearer pd_live_..." \
--F model=alania-v2 \
+-F model=alania-v2.5 \
 -F input="Bu ses, konuşanın izniyle kaydedilen kısa bir örnekten üretildi." \
 -F reference_audio=@ornek.wav \
 -F reference_text="Kayıtta söylenen cümlenin tam metni." \

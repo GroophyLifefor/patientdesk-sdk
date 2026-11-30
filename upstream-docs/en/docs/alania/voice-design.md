@@ -1,26 +1,26 @@
-# Voice designPreview
-Describe a voice in words with voice_description, and Alania-2 creates a new voice for that request. No recording needed.
+# Voice design
+Describe a voice directly in Turkish or English with voice_description, and Alania-2.5 creates a new voice for that request. No recording needed.
 curl https://voice.patientdesk.ai/v1/audio/speech \
 -H "Authorization: Bearer pd_live_..." \
 -H "Content-Type: application/json" \
--d '{ "model": "alania-v2",
+-d '{ "model": "alania-v2.5",
 "input": "Merhaba, siparişiniz yarın öğleden önce teslim edilecek.",
-"voice_description": "A young man with a clear, energetic voice",
+"voice_description": "Otuzlu yaşlarda, net ve enerjik bir erkek sesi.",
 "seed": 42 }' \
 --output tasarim.wav
 A designed voice
 -
 ## Writing a description
 - Describe age, gender, timbre, pace and energy in a few words.
-- Write it in Turkish or English. A description that is not in English is translated to English before it reaches the model.
+- On Alania-2.5 write directly in Turkish or English (no external translation). The previous alania-v2 model translates non-English descriptions to English.
 - At most 200 characters. No parentheses.
-- Examples: A young man with a clear, energetic voice · A calm middle-aged woman with a warm, low voice · tok sesli, yetmişlerinde bir dede (Turkish).
+- Examples: Otuzlu yaşlarda, net ve enerjik bir erkek sesi. · Kırklı yaşlarda, sıcak ve tok bir kadın sesi. · A calm middle-aged woman with a warm, low voice.
 ## Rules
 - When voice_description is present, voice is ignored. The OpenAI SDKs always send voice, so this is deliberate.
 - It cannot be combined with instructions or reference_audio (conflicting_fields).
 - A designed voice is not saved on its own; you can save one you like. Every part of a long text is read in the same voice.
 - To get the same result again, send a seed: the same seed, description and text give the same audio.
-- The default cfg is 3.0 for design (2.0 otherwise); a higher value holds the voice closer to the description.
+- The default cfg for design is 2.5 on Alania-2.5 and 3.0 on Alania-2 (2.0 otherwise); a higher value holds the voice closer to the description.
 ## Save a designed voice
 Save a design you like to your account; after that each request names it by its id in voice, like a saved clone. Send the design request itself (voice_description, seed, input) and a name to POST /v1/voices. The server makes the design's first sentence again with the same seed, has Duyu listen to it, and keeps it as the voice's recording.
 POSThttps://voice.patientdesk.ai/v1/voices
@@ -43,8 +43,8 @@ curl
 curl https://voice.patientdesk.ai/v1/audio/speech \
 -H "Authorization: Bearer pd_live_..." \
 -H "Content-Type: application/json" \
--d '{ "model": "alania-v2",
-"voice_description": "A warm, middle-aged woman with a low voice",
+-d '{ "model": "alania-v2.5",
+"voice_description": "Kırklı yaşlarda, sıcak ve tok bir kadın sesi.",
 "seed": 4242,
 "input": "Merhaba, randevunuzu yarın saat on dörde aldım." }' \
 --output tasarim.wav
@@ -53,7 +53,7 @@ curl https://voice.patientdesk.ai/v1/voices \
 -H "Authorization: Bearer pd_live_..." \
 -H "Content-Type: application/json" \
 -d '{ "name": "Danışman",
-"voice_description": "A warm, middle-aged woman with a low voice",
+"voice_description": "Kırklı yaşlarda, sıcak ve tok bir kadın sesi.",
 "seed": 4242,
 "input": "Merhaba, randevunuzu yarın saat on dörde aldım." }'
 Response
@@ -69,7 +69,7 @@ content-type: application/json
 "kind": "custom",
 "tuned": false,
 "source": "design",
-"voice_description": "A warm, middle-aged woman with a low voice",
+"voice_description": "Kırklı yaşlarda, sıcak ve tok bir kadın sesi.",
 "warnings": [],
 "quality": { "checked": true, "cer": 0.0 }
 }

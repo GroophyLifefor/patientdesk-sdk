@@ -5,14 +5,14 @@ Generate your first audio and transcribe your first recording in a few minutes.
 - Send a recording to Duyu and get the text back.
 ## 1 · Speak
 POSThttps://voice.patientdesk.ai/v1/audio/speech Try it
-If you leave out model, the request reaches Alania-2 and speaks with the alania2-f1 voice. The response is a 48 kHz mono WAV file. The Python example uses the OpenAI SDK; changing base_url is all it takes.
+If you leave out model, the request reaches Alania-2.5 (the default model) and speaks with the alania2-f1 voice. The response is a 48 kHz mono WAV file. The Python example uses the OpenAI SDK; changing base_url is all it takes.
 curl https://voice.patientdesk.ai/v1/audio/speech \
 -H "Authorization: Bearer pd_live_..." \
 -H "Content-Type: application/json" \
--d '{ "model": "alania-v2", "input": "Merhaba, randevunuz onaylandı.", "voice": "alania2-f1" }' \
+-d '{ "model": "alania-v2.5", "input": "Merhaba, randevunuz onaylandı.", "voice": "alania2-f1" }' \
 --output merhaba.wav # audio/wav, 48 kHz mono
-### With Alania-1
-The previous model keeps working as alania-v1: 24 kHz, one voice (alania), and no style, design or cloning fields.
+### With Alania-2 and Alania-1
+Previous releases keep working: model: "alania-v2" (488M, 48 kHz; also used by LoRA-tuned professional clones) and model: "alania-v1" (legacy: 24 kHz, one voice alania, no style, design or cloning fields).
 curl https://voice.patientdesk.ai/v1/audio/speech \
 -H "Authorization: Bearer pd_live_..." \
 -H "Content-Type: application/json" \

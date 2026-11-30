@@ -11,7 +11,7 @@ import requests
 API = "https://voice.patientdesk.ai/v1/audio/speech"
 KEY = "pd_live_..."
 LIMIT = 5000 # characters per request
-RATE = 48000 # Alania-2 speaks at 48 kHz
+RATE = 48000 # Alania-2.5 speaks at 48 kHz
 def parts(text, limit=LIMIT):
 """Whole sentences, packed into requests of at most `limit` characters."""
 sentences = re.split(r"(?<=[.!?…])\s+", " ".join(text.split()))
@@ -35,7 +35,7 @@ r = requests.post(
 API,
 headers={"Authorization": f"Bearer {KEY}"},
 json={
-"model": "alania-v2",
+"model": "alania-v2.5",
 "voice": "alania2-m1",
 "input": part,
 "response_format": "pcm", # raw samples: parts join without headers
@@ -59,7 +59,7 @@ ffmpeg -i makale.wav -codec:a libmp3lame -b:a 96k makale.mp3
 If the text has foreign terms, add pronunciations to each request or save them once to your account's dictionary. Numbers, dates and amounts are already read as spoken.
 Request body
 {
-"model": "alania-v2",
+"model": "alania-v2.5",
 "voice": "alania2-m1",
 "input": "…",
 "response_format": "pcm",

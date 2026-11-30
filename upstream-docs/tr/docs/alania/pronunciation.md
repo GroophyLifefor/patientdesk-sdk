@@ -1,6 +1,6 @@
 # Söyleniş sözlüğü
 Alania Türkçe yazımı okur. Marka adlarının ve yabancı kelimelerin nasıl okunacağını bir kez hesabınıza kaydedin ya da tek bir istekte pronunciations alanıyla verin.
-Alania-2 metni Türkçe yazıldığı gibi okur. Bu yüzden İngilizce kelimeler ve marka adları seslendirilmeden önce Türkçe okunuşlarıyla yeniden yazılır: PatientDesk “Peyşınt Desk”, ChatGPT “Çet Ci Pi Ti” olur. Yaygın adlar için gözden geçirilmiş bir liste ve otomatik bir dönüştürücü sunucuda zaten çalışır. Kliniğinizin adı, doktor adları ya da ilaç markaları gibi size özel kelimeleri söyleniş sözlüğüne siz eklersiniz.
+Alania-2.5 Türkçe ve İngilizce kelimeleri bağlamında doğal biçimde okuyabilen çift dilli bir modeldir (iPhone, Instagram, API gibi yaygın İngilizce terimleri korur). Yine de kliniğinizin adı, doktor adları, ilaç markaları ya da özel kısaltmaların tam istediğiniz gibi okunması için söyleniş sözlüğünü kullanabilirsiniz (PatientDesk → “Peyşınt Desk”, Ozempic → “Ozempik”). Alania-2 ise yabancı kelimeleri Türkçe yazıma çevirerek okur; sözlük her iki modelde de aynı şekilde çalışır.
 term | say_as |
 PatientDesk | Peyşınt Desk |
 Ozempic | Ozempik |
@@ -64,7 +64,7 @@ curl https://voice.patientdesk.ai/v1/audio/speech \
 --output hosgeldiniz.wav \
 --data-binary @- <<'JSON'
 {
-"model": "alania-v2",
+"model": "alania-v2.5",
 "voice": "alania2-f1",
 "input": "PatientDesk'e hoş geldiniz. Ozempic kullanıyorsanız lütfen belirtin.",
 "pronunciations": { "PatientDesk": "Peyşınt Desk", "Ozempic": "Ozempik" }

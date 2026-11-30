@@ -1,7 +1,7 @@
 # Fiyatlar
 Alania karakter başına, Duyu ses saati başına ön ödemeli bakiyeden ücretlendirilir. Antalia-2 Mini ücretsizdir. Fiyatlara KDV dahil değildir.
 Ürün | Birim | Fiyat | Sayılan |
-Alania (alania-v2, alania-v1) | 1.000 karakter | ₺0,75 · $0.015 | input karakterleri; x-characters başlığında |
+Alania (alania-v2.5, alania-v2, alania-v1) | 1.000 karakter | ₺0,75 · $0.015 | input karakterleri; x-characters başlığında |
 Duyu · dosya | ses saati | ₺6 · $0.125 | Sesin süresi (duration) |
 Duyu · canlı akış | ses saati | ₺11 · $0.225 | Akışın süresi (stopped.audio_s) |
 Antalia-2 Mini (antalia-mini) | – | Ücretsiz | Bakiyeden düşmez |
